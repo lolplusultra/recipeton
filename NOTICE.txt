@@ -19,6 +19,11 @@ recipes, photos, firmware, media images or keys. Material Design Icons are bundl
 through @iconify-icons/mdi. Retain dependency licences when distributing builds.
 Other dependencies retain their respective licences.
 
+The original warm-water example and parser laboratory are project contributions.
+examples/de/warmwasser.jpg is based on the maintainer-supplied photograph, with
+square framing prepared using the built-in AI image editor. It is not a
+downloaded Cookidoo or Rezeptwelt photograph.
+
 Thermomix, TM5, Cookidoo, Rezeptwelt and Raspberry Pi are names/trademarks of
 their respective owners. This independent project is not endorsed by Vorwerk or
 Raspberry Pi. No manufacturer firmware, media key, base image, downloaded recipe

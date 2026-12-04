@@ -6,9 +6,18 @@ import unittest
 
 from cookbook_audit import recipe_settings
 from prepare_cookbook import validate_recipe
+from audit_public_tree import is_approved_photo
 
 
 class PublicExamplesTest(unittest.TestCase):
+    def test_only_the_reviewed_example_photo_is_allowed_by_the_source_guard(self):
+        photo = Path(__file__).resolve().parents[1] / 'examples/de/warmwasser.jpg'
+        content = photo.read_bytes()
+        self.assertTrue(content.startswith(b'\xff\xd8\xff'))
+        self.assertTrue(is_approved_photo('examples/de/warmwasser.jpg', content))
+        self.assertFalse(is_approved_photo('examples/de/another-recipe.jpg', content))
+        self.assertFalse(is_approved_photo('examples/de/warmwasser.jpg', content + b'changed'))
+
     def example(self, name):
         path = Path(__file__).resolve().parents[1] / 'examples/de' / (name + '.yaml')
         recipe = json.loads(path.read_text(encoding='utf-8'))

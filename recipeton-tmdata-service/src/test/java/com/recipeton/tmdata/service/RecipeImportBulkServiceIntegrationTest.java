@@ -2,7 +2,7 @@ package com.recipeton.tmdata.service;
 
 /* Derived test harness: Copyright (C) 2021 tincomisc; modified 2026 Recipeton contributors.
  * SPDX-License-Identifier: GPL-3.0-or-later
- * The upstream recipe/photo fixture is deliberately replaced with synthetic data.
+ * The upstream fixture is replaced with original examples and the contributed water photo.
  */
 import com.recipeton.tmdata.service.recipe.RecipeImportBulkService;
 import com.recipeton.tmdata.service.recipe.RecipeRepository;
@@ -22,7 +22,7 @@ public class RecipeImportBulkServiceIntegrationTest extends AbstractIntegrationT
     @Autowired private RecipeRepository recipes;
     @Autowired private JdbcTemplate jdbc;
 
-    @Test void importsSyntheticRecipeWithoutThirdPartyRecipeOrPhoto() throws Exception {
+    @Test void importsOriginalExamplesWithTheirContributedPhoto() throws Exception {
         Path folder = applicationConfiguration.getBookRecipesImportPath();
         Files.createDirectories(folder);
         for (String uid : List.of("warmwasser", "parserlabor")) {
@@ -30,7 +30,17 @@ public class RecipeImportBulkServiceIntegrationTest extends AbstractIntegrationT
                 assertThat(source).as("committed example %s", uid).isNotNull();
                 Files.copy(source, folder.resolve(uid + ".yaml"));
             }
-            ImageIO.write(new BufferedImage(480, 230, BufferedImage.TYPE_INT_RGB), "jpg", folder.resolve(uid + ".jpg").toFile());
+            if (uid.equals("warmwasser")) {
+                try (var photo = getClass().getResourceAsStream("/examples/de/warmwasser.jpg")) {
+                    assertThat(photo).as("included example photo").isNotNull();
+                    Files.copy(photo, folder.resolve(uid + ".jpg"));
+                }
+                var image = ImageIO.read(folder.resolve(uid + ".jpg").toFile());
+                assertThat(image).isNotNull();
+                assertThat(image.getWidth()).isEqualTo(image.getHeight()).isGreaterThanOrEqualTo(480);
+            } else {
+                ImageIO.write(new BufferedImage(480, 230, BufferedImage.TYPE_INT_RGB), "jpg", folder.resolve(uid + ".jpg").toFile());
+            }
         }
         imports.doImport();
         for (String uid : List.of("warmwasser", "parserlabor")) {

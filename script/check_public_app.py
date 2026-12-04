@@ -35,7 +35,7 @@ def main():
         original = (root / 'examples/de/warmwasser.yaml').read_bytes()
         recipe = json.loads(original)
         (source / 'synthetic.yaml').write_bytes(original)
-        (source / 'synthetic.jpg').write_bytes(bytes([255, 216, 255, 0]))
+        (source / 'synthetic.jpg').write_bytes((root / 'examples/de/warmwasser.jpg').read_bytes())
         (source.parent / 'Local_Test.json').write_text(json.dumps([dict(uid='synthetic', title=recipe['name'], keywords=[])]))
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))

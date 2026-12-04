@@ -120,6 +120,7 @@ during this project. Stop and check wiring if either device behaves unexpectedly
 ingredient quantities, manual instructions, normal mixing, **Linkslauf**,
 **Sanftrührstufe**, heating to 37°C and an explicit heater-off command.
 The heating time is illustrative, not a guarantee of the final temperature.
+The matching [square photo](examples/de/warmwasser.jpg) is included.
 
 The companion [parser laboratory](examples/de/parserlabor.yaml) is **test data,
 not a recipe to cook or publish**. Its imaginary ingredients demonstrate
@@ -149,8 +150,8 @@ The editor can change ordinary values; special program commands remain read-only
 unless removed/replaced. The examples are converted in the integration tests,
 including checks of the generated database settings.
 
-To try **only Warmwasser Deluxe** locally after building: copy `warmwasser.yaml`
-and your own JPEG named `warmwasser.jpg` into a new
+To try **only Warmwasser Deluxe** locally after building: copy the included
+`examples/de/warmwasser.yaml` and `examples/de/warmwasser.jpg` into a new
 `<DATA_ROOT>/Warmwasser_Demo/import/` directory, then run:
 
 ```sh
