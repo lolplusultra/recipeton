@@ -32,10 +32,8 @@ def main():
         data = Path(temporary) / 'tmdata'
         source = data / 'Local_Test/recipe'
         source.mkdir(parents=True)
-        recipe = dict(name='Synthetischer Wassertest', locale='de-DE', devices=['TM5'], source='local',
-            recipeYield='2 Portionen', recipeSections=[dict(name='Test', ingredients=['100 g Wasser'],
-            instructions=['Wasser zugeben. [10 Sek./Stufe 1] rühren.'])])
-        original = json.dumps(recipe, ensure_ascii=False).encode()
+        original = (root / 'examples/de/warmwasser.yaml').read_bytes()
+        recipe = json.loads(original)
         (source / 'synthetic.yaml').write_bytes(original)
         (source / 'synthetic.jpg').write_bytes(bytes([255, 216, 255, 0]))
         (source.parent / 'Local_Test.json').write_text(json.dumps([dict(uid='synthetic', title=recipe['name'], keywords=[])]))

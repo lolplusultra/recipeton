@@ -97,6 +97,42 @@ class CookbookTemperatureAuditTest(unittest.TestCase):
         self.temperature(37)
         self.assertEqual(audit(self.database, self.recipes)[1], [])
 
+    def turbo(self, duration='1000', count=1):
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.executescript('''
+                CREATE TABLE tmControlTurboType (id INTEGER PRIMARY KEY, value TEXT);
+                CREATE TABLE tmControlProgramTurbo (tmControl_id INTEGER, tmControlTurboType_id INTEGER, impulseCount INTEGER);
+                INSERT INTO tmControlProgramType VALUES (1, 'turbo');
+                INSERT INTO tmControlProgram VALUES (1, 1);
+                DELETE FROM tmControlTimeRange;
+                DELETE FROM tmControlSpeed;
+            ''')
+            db.execute('INSERT INTO tmControlTurboType VALUES (1, ?)', (duration,))
+            db.execute('INSERT INTO tmControlProgramTurbo VALUES (1, 1, ?)', (count,))
+
+    def test_turbo_uses_its_dedicated_pulse_duration_not_regular_time_range(self):
+        self.source('1 Sek./Turbo')
+        self.turbo()
+        self.assertEqual(audit(self.database, self.recipes)[1], [])
+
+    def test_turbo_duration_mismatch_still_fails(self):
+        self.source('1 Sek./Turbo')
+        self.turbo('2000')
+        self.assertTrue(any('Geräteeinstellungen weichen ab' in issue
+                            for issue in audit(self.database, self.recipes)[1]))
+
+    def test_extra_turbo_pulses_cannot_be_ignored(self):
+        self.source('1 Sek./Turbo')
+        self.turbo(count=2)
+        self.assertTrue(any('Turboimpuls' in issue for issue in audit(self.database, self.recipes)[1]))
+
+    def test_missing_turbo_pulse_is_rejected(self):
+        self.source('1 Sek./Turbo')
+        self.turbo()
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute('DELETE FROM tmControlProgramTurbo')
+        self.assertTrue(audit(self.database, self.recipes)[1])
+
 
 if __name__ == "__main__":
     unittest.main()

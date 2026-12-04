@@ -1,0 +1,33 @@
+{
+  "name": "Warmwasser Deluxe – 1 Liter mit ohne alles",
+  "locale": "de-DE",
+  "source": "local",
+  "author": "Recipeton contributors",
+  "devices": ["TM5"],
+  "recipeYield": "4 Portionen",
+  "difficulty": "einfach",
+  "totalTime": "PT6M",
+  "keywords": ["Originalbeispiel", "Wasser", "Demo"],
+  "recipeSections": [
+    {
+      "name": "Die exklusive Wasserauswahl",
+      "ingredients": ["700 ml Wasser", "300 g H2O"],
+      "instructions": [
+        "700 ml Wasser in den Mixtopf geben. Nur Trinkwasser bei Raumtemperatur verwenden.",
+        "300 g H2O zugeben. H2O ist hier der vornehme Name für weiteres Trinkwasser – kein Laborprodukt. Zusammen ergibt das ungefähr einen Liter.",
+        "Mixtopfdeckel aufsetzen und Messbecher einsetzen. Bedienungsanleitung und Füllgrenze beachten."
+      ]
+    },
+    {
+      "name": "Wasser und Wasser dürfen sich kennenlernen",
+      "ingredients": [],
+      "instructions": [
+        "Die beiden Wassersorten [10 Sek./Stufe 1] mischen. Nicht erschrecken: Es sieht weiterhin nach Wasser aus.",
+        "Zur Abwechslung [10 Sek./0°C/Linkslauf/Stufe 0,5] rückwärts rühren. Die Null bei der Temperatur bedeutet: Heizung aus.",
+        "[5 Min./37°C/Stufe 1] erwärmen. Die Zeit ist ein Beispiel; die tatsächliche Temperatur am Gerät prüfen. Nicht unbeaufsichtigt betreiben.",
+        "[10 Sek./0°C/Sanftrührstufe] sanft verabschieden. Die Heizung ist wieder aus.",
+        "Motor vollständig anhalten lassen und Deckel erst nach Entriegelung öffnen. Vorsichtig in geeignete Gefäße füllen. Serviervorschlag: ohne Petersilie."
+      ]
+    }
+  ]
+}

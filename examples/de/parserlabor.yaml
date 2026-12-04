@@ -1,0 +1,50 @@
+{
+  "name": "NICHT KOCHEN – Warmwasser-Parserlabor",
+  "locale": "de-DE",
+  "source": "local",
+  "author": "Recipeton contributors",
+  "devices": ["TM5"],
+  "recipeYield": "1 Portion",
+  "difficulty": "einfach",
+  "totalTime": "PT1M",
+  "keywords": ["Nur Softwaretest", "Nicht veröffentlichen"],
+  "recipeSections": [
+    {
+      "name": "Virtuelle Zutaten – nichts davon zugeben",
+      "ingredients": [
+        "700 ml Wasser",
+        "300 g H2O",
+        "½ l Gedankensprudel",
+        "½ TL Unsichtbarkeitspulver",
+        "1 - 2 Prisen Geduld",
+        "1 EL Optimismus",
+        "1 geh. TL Vorfreude",
+        "1 Pck. Sonnenschein",
+        "1 Msp. Sternenstaub",
+        "2 Stück Luftschlösser, klein geschnitten",
+        "3 Stängel Fantasie, frisch",
+        "10 g Zauberzucker oder Wunschsalz",
+        "1 TL Einbildung (optional)"
+      ],
+      "instructions": [
+        "STOPP: reine Software-Testdaten. Nicht kochen, nicht auf den TM5 veröffentlichen. Die Zutaten und die folgenden Abläufe sind erfunden, keine sichere Zubereitungsanleitung.",
+        "Im Gedankenexperiment Wasser, H2O, Gedankensprudel, Unsichtbarkeitspulver, Geduld, Optimismus, Vorfreude, Sonnenschein, Sternenstaub, Luftschlösser, Fantasie, Zauberzucker oder Wunschsalz und Einbildung betrachten. Nichts in einen echten Mixtopf geben."
+      ]
+    },
+    {
+      "name": "Befehlssyntax – ausschließlich für Konvertertests",
+      "ingredients": [],
+      "instructions": [
+        "Nur Softwaretest: [10 Sek./Stufe 1] demonstriert normales Mischen.",
+        "Nur Softwaretest: [10 Sek./0°C/Linkslauf/Stufe 0,5] demonstriert Rückwärtslauf und Dezimalkomma.",
+        "Nur Softwaretest: [10 Sek./Sanftrührstufe] demonstriert die Löffelstufe.",
+        "Nur Softwaretest: [2 Sek./dough] demonstriert das Knetprogramm. Kein Linkslauf-Feld hinzufügen: Kneten ist ein eigenes Programm.",
+        "Nur Softwaretest: [1 Sek./Turbo] demonstriert einen Turboimpuls. Das ist keine normale Stufe.",
+        "Nur Softwaretest: [1 Min. 2 Sek./37°C/Stufe 1] demonstriert kombinierte Minuten und Sekunden.",
+        "Nur Softwaretest: [1 Std. 2 Min. 3 Sek./Stufe 1] demonstriert Stunden. Diesen langen Testlauf nicht am Gerät ausführen.",
+        "Nur Softwaretest: [1 Sek./Varoma/Stufe 1] demonstriert die Varoma-Temperaturkennung, nicht sicheres Dampfgaren.",
+        "Dieser normale Satz enthält keine Maschinensteuerung. Das Labor bleibt auf dem Entwicklungsrechner."
+      ]
+    }
+  ]
+}

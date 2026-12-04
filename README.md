@@ -12,12 +12,28 @@ Never leave a running appliance unattended or bypass its interlocks.
 
 ## Which TM5 version?
 
+**Target TM5 2.3 or 2.4.** The original team reports support through **2.4**
+([Hans H., December 2020](https://www.mikrocontroller.net/topic/thermomix-rezeptchips?page=5#6509951)).
+
 | Firmware/device | Status for this exact USB-cookbook approach |
 | --- | --- |
 | TM5 **2.3**, reported as a 2017 version | Tested by the owner: cookbook, German recipes and guided steps displayed. Not a complete cooking/safety validation. |
+| TM5 **2.4** | Reported working by the original team; not separately tested with this fork. |
+| Earlier firmware, starting around **201605230000** | Likely earliest affected build, not blanket support. See [the team's qualification](https://www.mikrocontroller.net/topic/thermomix-rezeptchips?page=5#6998347). |
+| Pre-Wi-Fi builds, e.g. **201504080000** or **201510190000** | Not automatically compatible: early builds may lack the flaw. |
+| TM5 **2.5 / 2.6 / 2.7** | Unconfirmed transition versions; reports disagree about the patch boundary. Do not assume support. |
+| TM5 **2.8–2.14**, including **2.10** | Outside the reported working range; unsupported by this unchanged serial technique. |
 | TM5 **2.15**, build **202501170000** | Did not display the custom cookbook in the owner's tests. Do not expect this setup to work. |
-| TM5 2.10 or other builds | Not verified here. A lower version number alone is not a compatibility guarantee. |
 | TM6 / TM7 | Not supported. |
+
+The original investigator places the serial fix around **March/April 2019**
+([Schang S., March 2022](https://www.mikrocontroller.net/topic/thermomix-rezeptchips?page=5#6998373)).
+The exact first patched minor version is not established by these sources.
+BusyBox's version alone is not a reliable compatibility test.
+
+Do not confuse this with [Synacktiv's 2025 downgrade research](https://www.synacktiv.com/en/publications/let-me-cook-you-a-vulnerability-exploiting-the-thermomix-tm5):
+its **before 2.14** boundary concerns a different firmware attack, not direct
+USB-cookbook support. That downgrade is not implemented here.
 
 Check firmware/build information before buying parts. This repository does not
 update, unlock or downgrade firmware. Keep the TM5 offline during testing to
@@ -54,15 +70,22 @@ Wear eye protection. Work only on the removed puck with the TM5 unplugged from
 mains and Pi/cable disconnected. Do not open the appliance. Opening/cutting the
 puck may destroy it or affect warranties; retain the original insert.
 
+The passive puck contains a USB flash drive; see the Cook-Stick hardware section
+of [Synacktiv's analysis](https://www.synacktiv.com/en/publications/let-me-cook-you-a-vulnerability-exploiting-the-thermomix-tm5).
+
 1. Gently pry between the **white and green plastic** using the plastic plectrum.
    Preserve the magnetic/spring contact carrier.
-2. Remove the original USB storage insert — the **flat black connector**.
+2. Remove the original USB flash drive — the **flat black insert**. It is an
+   actual USB stick inside the puck, not a proprietary four-wire interface.
 3. Take an existing micro-USB-to-USB-A **data** cable. Test it first; charge-only
    cables will not work.
 4. On the USB-A side, carefully remove the metal shell and only the necessary
    outer molding. Do not nick conductors or leave conductive debris.
-5. Compare the exposed black USB-A insert with the removed black insert: they
-   can look almost identical. **Appearance is not proof of correct pin mapping.**
+5. Compare the exposed black USB-A insert with the removed USB stick. They use
+   the **same standard USB-A contact mapping**: VBUS, D−, D+ and GND. Align the
+   replacement in the same orientation as the original; no pin remapping is
+   needed. The next steps check the fit and electrical contact, not a different
+   protocol or pinout.
 6. Carefully shape the replacement's plastic to fit inside the puck in place of
    the original, in the correct orientation and with firm contact pressure.
    Use cutters/the cutting wheel sparingly, never while connected or powered.
@@ -89,6 +112,55 @@ separate supply goes to **PWR IN**; see the official
 [Zero connector documentation](https://www.raspberrypi.com/documentation/computers/zero.html).
 Backfeeding can leave the TM5 display lit after switching it off, as observed
 during this project. Stop and check wiring if either device behaves unexpectedly.
+
+## Original example: one litre of exceptionally sophisticated warm water
+
+[Warmwasser Deluxe](examples/de/warmwasser.yaml) uses **700 ml Wasser + 300 g H2O**
+(yes, both are drinking water), yielding approximately one litre. It demonstrates
+ingredient quantities, manual instructions, normal mixing, **Linkslauf**,
+**Sanftrührstufe**, heating to 37°C and an explicit heater-off command.
+The heating time is illustrative, not a guarantee of the final temperature.
+
+The companion [parser laboratory](examples/de/parserlabor.yaml) is **test data,
+not a recipe to cook or publish**. Its imaginary ingredients demonstrate
+quantities, spaced ranges (`1 - 2`), Unicode fractions (`½`), alternatives,
+preparation notes and German units. Optional-ingredient text is retained for manual review, not an
+automatic omission rule. Its commands additionally exercise
+**kneading (`dough`), Turbo and Varoma**, without recommending those operations
+for a litre of water. Kneading and reverse are separate modes, not a combined
+"reverse kneading" setting. Neither example requires third-party recipe content.
+Use the shown quantity syntax: ASCII `1/2` and decimal-comma ingredient amounts
+are not demonstrated as supported numeric quantities by this legacy analyzer.
+Decimal-comma **motor speeds**, in contrast, are supported and tested below.
+
+Commands go in square brackets, with fields separated by `/`, for example:
+
+```text
+[5 Min./37°C/Stufe 1]
+[10 Sek./0°C/Linkslauf/Stufe 0,5]
+[10 Sek./Sanftrührstufe]
+[2 Sek./dough]        (parser laboratory only)
+[1 Sek./Turbo]       (parser laboratory only)
+```
+
+Only recognized bracketed settings become machine commands; ordinary text is
+manual guidance. Not every possible spelling, range or combination is supported.
+The editor can change ordinary values; special program commands remain read-only
+unless removed/replaced. The examples are converted in the integration tests,
+including checks of the generated database settings.
+
+To try **only Warmwasser Deluxe** locally after building: copy `warmwasser.yaml`
+and your own JPEG named `warmwasser.jpg` into a new
+`<DATA_ROOT>/Warmwasser_Demo/import/` directory, then run:
+
+```sh
+java -jar recipeton-tmdata-service/target/recipeton-tmdata-service-0.4.0-SNAPSHOT-exec.jar "--recipeton.rootPath=<DATA_ROOT>" --recipeton.bookName=Warmwasser_Demo --recipeton.bookCountry=DE --recipeton.bookLanguage=DE
+```
+
+Replace `<DATA_ROOT>` with an absolute local path. Start the web JAR with
+`"--recipeton.dataRootPath=<DATA_ROOT>"` to see the imported example in its library.
+This converts locally; it does not build an encrypted USB image, contact the Pi
+or publish anything. Review the recipe before any later explicit publication.
 
 ## Build from source
 

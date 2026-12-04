@@ -102,4 +102,34 @@ public class RecipeIngredientAnalyzerCookiDeTest implements RecipetonAnalyzerTes
         assertThat(ingredient.getUnit().getText()).isEqualTo("TL");
         assertThat(ingredient.getPreparation()).isEqualTo("geh.");
     }
+
+    @Test
+    void originalWaterDemoKeepsWaterNamesAndDifferentUnitsSeparate() {
+        var water = analyzer.analyze("700 ml Wasser");
+        assertThat(water.getMagnitudeFromValue()).isEqualByComparingTo("700");
+        assertThat(water.getUnit().getText()).isEqualTo("ml");
+        assertThat(water.getIngredientNotation()).isEqualTo("Wasser");
+        var h2o = analyzer.analyze("300 g H2O");
+        assertThat(h2o.getMagnitudeFromValue()).isEqualByComparingTo("300");
+        assertThat(h2o.getUnit().getText()).isEqualTo("g");
+        assertThat(h2o.getIngredientNotation()).isEqualTo("H2O");
+    }
+
+    @Test
+    void parserLaboratoryUsesSupportedFractionsRangesAndAlternatives() {
+        var half = analyzer.analyze("½ TL Unsichtbarkeitspulver");
+        assertThat(half.getMagnitudeFromValue()).isEqualByComparingTo("0.5");
+        assertThat(half.getUnit().getText()).isEqualTo("TL");
+        assertThat(half.getIngredientNotation()).isEqualTo("Unsichtbarkeitspulver");
+        var range = analyzer.analyze("1 - 2 Prisen Geduld");
+        assertThat(range.getMagnitudeFromValue()).isEqualByComparingTo("1");
+        assertThat(range.getMagnitudeToValue()).isEqualByComparingTo("2");
+        assertThat(range.getIngredientNotation()).isEqualTo("Geduld");
+        var alternative = analyzer.analyze("10 g Zauberzucker oder Wunschsalz");
+        assertThat(alternative.getIngredientNotation()).isEqualTo("Zauberzucker");
+        assertThat(alternative.getAlternative().getIngredientNotation()).isEqualTo("Wunschsalz");
+        var optional = analyzer.analyze("1 TL Einbildung (optional)");
+        assertThat(optional.getPreparation()).contains("optional");
+        assertThat(optional.isOptional()).as("optional text currently needs manual review").isFalse();
+    }
 }

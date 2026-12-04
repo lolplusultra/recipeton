@@ -69,7 +69,12 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
-  <build><plugins>
+  <build>
+    <testResources>
+      <testResource><directory>src/test/resources</directory></testResource>
+      <testResource><directory>${project.basedir}/../examples</directory><targetPath>examples</targetPath></testResource>
+    </testResources>
+    <plugins>
     <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin>
     <plugin><groupId>org.hibernate.orm.tooling</groupId><artifactId>hibernate-enhance-maven-plugin</artifactId><version>${hibernate.version}</version><executions><execution><goals><goal>enhance</goal></goals><configuration><failOnError>true</failOnError><enableLazyInitialization>true</enableLazyInitialization><enableDirtyTracking>true</enableDirtyTracking><enableAssociationManagement>true</enableAssociationManagement></configuration></execution></executions></plugin>
   </plugins></build>

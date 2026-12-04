@@ -2,7 +2,7 @@
 
 Conservative check: unsupported/ranged commands stop publication. This checks
 settings, not ingredient assignment, food safety, or the validity of a recipe.
-Input recipes are the JSON-formatted .yaml files produced by our downloader.
+Input recipes are local JSON-formatted .yaml recipe definitions.
 """
 
 import argparse
@@ -58,7 +58,7 @@ def recipe_settings(recipe):
 
 
 QUERY = """
-SELECT r.uid, tr.time, temp.value, speed.value, direction.value, program.program
+SELECT r.uid, tr.time, temp.value, speed.value, direction.value, program.program, t.id
 FROM guidedTmSettingStep g
 JOIN recipeStep rs ON rs.id=g.recipeStep_id
 JOIN recipe r ON r.id=rs.recipe_id
@@ -103,7 +103,20 @@ def audit(database, recipes, report=None, *, check_commands=True):
             return expected, issues
         actual = {uid: Counter() for uid in uids}
         emit_progress(report, 'Datenbankbefehle lesen', 0, unit='Befehle')
-        for number, (uid, seconds, temperature, speed, direction, program) in enumerate(connection.execute(QUERY), 1):
+        for number, (uid, seconds, temperature, speed, direction, program, control_id) in enumerate(connection.execute(QUERY), 1):
+            if program == 'turbo':
+                # Turbo has no tmControlTimeRange: its pulse duration (ms) and
+                # count are stored separately. Never silently ignore either.
+                pulse = connection.execute('''
+                    SELECT kind.value, turbo.impulseCount
+                    FROM tmControlProgramTurbo turbo
+                    JOIN tmControlTurboType kind ON kind.id=turbo.tmControlTurboType_id
+                    WHERE turbo.tmControl_id=?
+                ''', (control_id,)).fetchone()
+                if pulse is None or str(pulse[0]) not in {'500', '1000', '2000'} or pulse[1] != 1 or seconds is not None:
+                    issues.append(f'{uid}: Turboimpuls fehlt oder braucht manuelle Prüfung')
+                else:
+                    seconds = int(pulse[0]) / 1000
             actual[uid][(seconds, temperature or None, speed, direction == "counterclockwise", program)] += 1
             emit_progress(report, 'Datenbankbefehle lesen', number, unit='Befehle')
         emit_progress(report, 'Geraetewerte vergleichen', 0, len(expected), unit='Rezepte')
