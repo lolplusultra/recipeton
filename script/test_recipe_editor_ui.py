@@ -10,7 +10,6 @@ from pathlib import Path
 import threading
 from urllib.parse import urlparse
 
-from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / 'recipeton-cookbook-service-fe/target/classes/public'
@@ -22,6 +21,8 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 
 def main():
+    # Optional browser dependencies must not break standard-library unit discovery.
+    from playwright.sync_api import expect, sync_playwright
     assert (PUBLIC / 'index.html').is_file(), 'Build the frontend first'
     server = ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(QuietHandler, directory=str(PUBLIC)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
