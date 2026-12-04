@@ -17,10 +17,10 @@ Never leave a running appliance unattended or bypass its interlocks.
 
 | Firmware/device | Status for this exact USB-cookbook approach |
 | --- | --- |
-| TM5 **2.3**, reported as a 2017 version | Tested by the owner: cookbook, German recipes and guided steps displayed. Not a complete cooking/safety validation. |
-| TM5 **2.4** | Reported working by the original team; not separately tested with this fork. |
-| Earlier firmware, starting around **201605230000** | Likely earliest affected build, not blanket support. See [the team's qualification](https://www.mikrocontroller.net/topic/thermomix-rezeptchips?page=5#6998347). |
 | Pre-Wi-Fi builds, e.g. **201504080000** or **201510190000** | Not automatically compatible: early builds may lack the flaw. |
+| Earlier firmware, starting around **201605230000** | Likely earliest affected build, not blanket support. See [the team's qualification](https://www.mikrocontroller.net/topic/thermomix-rezeptchips?page=5#6998347). |
+| TM5 **2.3**, build **201706290000** (29 June 2017) | Tested by the owner: cookbook, German recipes and guided steps displayed. Not a complete cooking/safety validation. |
+| TM5 **2.4** | Reported working by the original team; not separately tested with this fork. |
 | TM5 **2.5 / 2.6 / 2.7** | Unconfirmed transition versions; reports disagree about the patch boundary. Do not assume support. |
 | TM5 **2.8–2.14**, including **2.10** | Outside the reported working range; unsupported by this unchanged serial technique. |
 | TM5 **2.15**, build **202501170000** | Did not display the custom cookbook in the owner's tests. Do not expect this setup to work. |
