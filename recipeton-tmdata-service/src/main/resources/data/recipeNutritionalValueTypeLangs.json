@@ -1,0 +1,527 @@
+[
+  {
+    "localeId": 1,
+    "recipeNutritionalValueTypeId": 3,
+    "text": "Carb"
+  },
+  {
+    "localeId": 1,
+    "recipeNutritionalValueTypeId": 5,
+    "text": "Cholesterol"
+  },
+  {
+    "localeId": 1,
+    "recipeNutritionalValueTypeId": 6,
+    "text": "Dietary fibre"
+  },
+  {
+    "localeId": 1,
+    "recipeNutritionalValueTypeId": 1,
+    "text": "Energy"
+  },
+  {
+    "localeId": 1,
+    "recipeNutritionalValueTypeId": 7,
+    "text": "Energy"
+  },
+  {
+    "localeId": 1,
+    "recipeNutritionalValueTypeId": 4,
+    "text": "Fat"
+  },
+  {
+    "localeId": 1,
+    "recipeNutritionalValueTypeId": 2,
+    "text": "Protein"
+  },
+  {
+    "localeId": 2,
+    "recipeNutritionalValueTypeId": 3,
+    "text": "Kohlenhydrate"
+  },
+  {
+    "localeId": 2,
+    "recipeNutritionalValueTypeId": 5,
+    "text": "Cholesterin"
+  },
+  {
+    "localeId": 2,
+    "recipeNutritionalValueTypeId": 6,
+    "text": "Ballaststoffe"
+  },
+  {
+    "localeId": 2,
+    "recipeNutritionalValueTypeId": 1,
+    "text": "Energiewerte"
+  },
+  {
+    "localeId": 2,
+    "recipeNutritionalValueTypeId": 7,
+    "text": "Energiewerte"
+  },
+  {
+    "localeId": 2,
+    "recipeNutritionalValueTypeId": 4,
+    "text": "Fett"
+  },
+  {
+    "localeId": 2,
+    "recipeNutritionalValueTypeId": 2,
+    "text": "Eiweiß"
+  },
+  {
+    "localeId": 3,
+    "recipeNutritionalValueTypeId": 3,
+    "text": "Glucides"
+  },
+  {
+    "localeId": 3,
+    "recipeNutritionalValueTypeId": 5,
+    "text": "Cholestérol"
+  },
+  {
+    "localeId": 3,
+    "recipeNutritionalValueTypeId": 6,
+    "text": "Fibres"
+  },
+  {
+    "localeId": 3,
+    "recipeNutritionalValueTypeId": 1,
+    "text": "Valeur énergétique"
+  },
+  {
+    "localeId": 3,
+    "recipeNutritionalValueTypeId": 7,
+    "text": "Valeur énergétique"
+  },
+  {
+    "localeId": 3,
+    "recipeNutritionalValueTypeId": 4,
+    "text": "Lipides"
+  },
+  {
+    "localeId": 3,
+    "recipeNutritionalValueTypeId": 2,
+    "text": "Protides"
+  },
+  {
+    "localeId": 4,
+    "recipeNutritionalValueTypeId": 3,
+    "text": "Hidratos de carbono"
+  },
+  {
+    "localeId": 4,
+    "recipeNutritionalValueTypeId": 5,
+    "text": "Colesterol"
+  },
+  {
+    "localeId": 4,
+    "recipeNutritionalValueTypeId": 6,
+    "text": "Fibra"
+  },
+  {
+    "localeId": 4,
+    "recipeNutritionalValueTypeId": 1,
+    "text": "Energía"
+  },
+  {
+    "localeId": 4,
+    "recipeNutritionalValueTypeId": 7,
+    "text": "Energía"
+  },
+  {
+    "localeId": 4,
+    "recipeNutritionalValueTypeId": 4,
+    "text": "Grasa"
+  },
+  {
+    "localeId": 4,
+    "recipeNutritionalValueTypeId": 2,
+    "text": "Proteínas"
+  },
+  {
+    "localeId": 5,
+    "recipeNutritionalValueTypeId": 3,
+    "text": "Carboidrati"
+  },
+  {
+    "localeId": 5,
+    "recipeNutritionalValueTypeId": 5,
+    "text": "Colesterolo"
+  },
+  {
+    "localeId": 5,
+    "recipeNutritionalValueTypeId": 6,
+    "text": "Fibre"
+  },
+  {
+    "localeId": 5,
+    "recipeNutritionalValueTypeId": 1,
+    "text": "Valore nutritivo"
+  },
+  {
+    "localeId": 5,
+    "recipeNutritionalValueTypeId": 7,
+    "text": "Valore nutritivo"
+  },
+  {
+    "localeId": 5,
+    "recipeNutritionalValueTypeId": 4,
+    "text": "Grassi"
+  },
+  {
+    "localeId": 5,
+    "recipeNutritionalValueTypeId": 2,
+    "text": "Proteine"
+  },
+  {
+    "localeId": 6,
+    "recipeNutritionalValueTypeId": 3,
+    "text": "Hidratos de Carbono"
+  },
+  {
+    "localeId": 6,
+    "recipeNutritionalValueTypeId": 5,
+    "text": "Colesterol"
+  },
+  {
+    "localeId": 6,
+    "recipeNutritionalValueTypeId": 6,
+    "text": "Fibra dietética"
+  },
+  {
+    "localeId": 6,
+    "recipeNutritionalValueTypeId": 1,
+    "text": "Valor energético"
+  },
+  {
+    "localeId": 6,
+    "recipeNutritionalValueTypeId": 7,
+    "text": "Valor energético"
+  },
+  {
+    "localeId": 6,
+    "recipeNutritionalValueTypeId": 4,
+    "text": "Gordura"
+  },
+  {
+    "localeId": 6,
+    "recipeNutritionalValueTypeId": 2,
+    "text": "Proteína"
+  },
+  {
+    "localeId": 7,
+    "recipeNutritionalValueTypeId": 3,
+    "text": "Węglowodany"
+  },
+  {
+    "localeId": 7,
+    "recipeNutritionalValueTypeId": 5,
+    "text": "Cholesterol"
+  },
+  {
+    "localeId": 7,
+    "recipeNutritionalValueTypeId": 6,
+    "text": "Błonnik"
+  },
+  {
+    "localeId": 7,
+    "recipeNutritionalValueTypeId": 1,
+    "text": "Wartość energetyczna"
+  },
+  {
+    "localeId": 7,
+    "recipeNutritionalValueTypeId": 7,
+    "text": "Wartość energetyczna"
+  },
+  {
+    "localeId": 7,
+    "recipeNutritionalValueTypeId": 4,
+    "text": "Tłuszcz"
+  },
+  {
+    "localeId": 7,
+    "recipeNutritionalValueTypeId": 2,
+    "text": "Białko"
+  },
+  {
+    "localeId": 8,
+    "recipeNutritionalValueTypeId": 3,
+    "text": "Carbohidratos"
+  },
+  {
+    "localeId": 8,
+    "recipeNutritionalValueTypeId": 5,
+    "text": "Colesterol"
+  },
+  {
+    "localeId": 8,
+    "recipeNutritionalValueTypeId": 6,
+    "text": "Fibra dietética"
+  },
+  {
+    "localeId": 8,
+    "recipeNutritionalValueTypeId": 1,
+    "text": "Valor Energético"
+  },
+  {
+    "localeId": 8,
+    "recipeNutritionalValueTypeId": 7,
+    "text": "Valor Energético"
+  },
+  {
+    "localeId": 8,
+    "recipeNutritionalValueTypeId": 4,
+    "text": "Grasa"
+  },
+  {
+    "localeId": 8,
+    "recipeNutritionalValueTypeId": 2,
+    "text": "Proteína"
+  },
+  {
+    "localeId": 9,
+    "recipeNutritionalValueTypeId": 3,
+    "text": "碳水化合物"
+  },
+  {
+    "localeId": 9,
+    "recipeNutritionalValueTypeId": 5,
+    "text": "膽固醇"
+  },
+  {
+    "localeId": 9,
+    "recipeNutritionalValueTypeId": 6,
+    "text": "膳食纖維"
+  },
+  {
+    "localeId": 9,
+    "recipeNutritionalValueTypeId": 1,
+    "text": "熱量"
+  },
+  {
+    "localeId": 9,
+    "recipeNutritionalValueTypeId": 7,
+    "text": "熱量"
+  },
+  {
+    "localeId": 9,
+    "recipeNutritionalValueTypeId": 4,
+    "text": "脂肪"
+  },
+  {
+    "localeId": 9,
+    "recipeNutritionalValueTypeId": 2,
+    "text": "蛋白質"
+  },
+  {
+    "localeId": 10,
+    "recipeNutritionalValueTypeId": 3,
+    "text": "碳水化合物"
+  },
+  {
+    "localeId": 10,
+    "recipeNutritionalValueTypeId": 5,
+    "text": "胆固醇"
+  },
+  {
+    "localeId": 10,
+    "recipeNutritionalValueTypeId": 6,
+    "text": "膳食纤维"
+  },
+  {
+    "localeId": 10,
+    "recipeNutritionalValueTypeId": 1,
+    "text": "活力价值"
+  },
+  {
+    "localeId": 10,
+    "recipeNutritionalValueTypeId": 7,
+    "text": "活力价值"
+  },
+  {
+    "localeId": 10,
+    "recipeNutritionalValueTypeId": 4,
+    "text": "脂肪"
+  },
+  {
+    "localeId": 10,
+    "recipeNutritionalValueTypeId": 2,
+    "text": "蛋白质"
+  },
+  {
+    "localeId": 12,
+    "recipeNutritionalValueTypeId": 3,
+    "text": "Sacharidy"
+  },
+  {
+    "localeId": 12,
+    "recipeNutritionalValueTypeId": 5,
+    "text": "Cholesterol"
+  },
+  {
+    "localeId": 12,
+    "recipeNutritionalValueTypeId": 6,
+    "text": "Vláknina"
+  },
+  {
+    "localeId": 12,
+    "recipeNutritionalValueTypeId": 1,
+    "text": "Energetická hodnota"
+  },
+  {
+    "localeId": 12,
+    "recipeNutritionalValueTypeId": 7,
+    "text": "Energetická hodnota"
+  },
+  {
+    "localeId": 12,
+    "recipeNutritionalValueTypeId": 4,
+    "text": "Tuk"
+  },
+  {
+    "localeId": 12,
+    "recipeNutritionalValueTypeId": 2,
+    "text": "Bílkoviny"
+  },
+  {
+    "localeId": 13,
+    "recipeNutritionalValueTypeId": 3,
+    "text": "Carb"
+  },
+  {
+    "localeId": 13,
+    "recipeNutritionalValueTypeId": 5,
+    "text": "Cholesterol"
+  },
+  {
+    "localeId": 13,
+    "recipeNutritionalValueTypeId": 6,
+    "text": "Dietary fibre"
+  },
+  {
+    "localeId": 13,
+    "recipeNutritionalValueTypeId": 1,
+    "text": "Energy"
+  },
+  {
+    "localeId": 13,
+    "recipeNutritionalValueTypeId": 7,
+    "text": "Energy"
+  },
+  {
+    "localeId": 13,
+    "recipeNutritionalValueTypeId": 4,
+    "text": "Fat"
+  },
+  {
+    "localeId": 13,
+    "recipeNutritionalValueTypeId": 2,
+    "text": "Protein"
+  },
+  {
+    "localeId": 14,
+    "recipeNutritionalValueTypeId": 3,
+    "text": "Υδατάνθρακες"
+  },
+  {
+    "localeId": 14,
+    "recipeNutritionalValueTypeId": 5,
+    "text": "Χοληστερίνη"
+  },
+  {
+    "localeId": 14,
+    "recipeNutritionalValueTypeId": 6,
+    "text": "Φυτικές ίνες"
+  },
+  {
+    "localeId": 14,
+    "recipeNutritionalValueTypeId": 1,
+    "text": "Ενέργεια"
+  },
+  {
+    "localeId": 14,
+    "recipeNutritionalValueTypeId": 7,
+    "text": "Ενέργεια"
+  },
+  {
+    "localeId": 14,
+    "recipeNutritionalValueTypeId": 4,
+    "text": "Λιπαρά"
+  },
+  {
+    "localeId": 14,
+    "recipeNutritionalValueTypeId": 2,
+    "text": "Πρωτεΐνες"
+  },
+  {
+    "localeId": 15,
+    "recipeNutritionalValueTypeId": 3,
+    "text": "Carb"
+  },
+  {
+    "localeId": 15,
+    "recipeNutritionalValueTypeId": 5,
+    "text": "Cholesterol"
+  },
+  {
+    "localeId": 15,
+    "recipeNutritionalValueTypeId": 6,
+    "text": "Voedingsvezels"
+  },
+  {
+    "localeId": 15,
+    "recipeNutritionalValueTypeId": 1,
+    "text": "Energie"
+  },
+  {
+    "localeId": 15,
+    "recipeNutritionalValueTypeId": 7,
+    "text": "Energie"
+  },
+  {
+    "localeId": 15,
+    "recipeNutritionalValueTypeId": 4,
+    "text": "Vet"
+  },
+  {
+    "localeId": 15,
+    "recipeNutritionalValueTypeId": 2,
+    "text": "Eiwit"
+  },
+  {
+    "localeId": 16,
+    "recipeNutritionalValueTypeId": 3,
+    "text": "Carb"
+  },
+  {
+    "localeId": 16,
+    "recipeNutritionalValueTypeId": 5,
+    "text": "Cholesterol"
+  },
+  {
+    "localeId": 16,
+    "recipeNutritionalValueTypeId": 6,
+    "text": "Dietary fibre"
+  },
+  {
+    "localeId": 16,
+    "recipeNutritionalValueTypeId": 1,
+    "text": "Energy"
+  },
+  {
+    "localeId": 16,
+    "recipeNutritionalValueTypeId": 7,
+    "text": "Energy"
+  },
+  {
+    "localeId": 16,
+    "recipeNutritionalValueTypeId": 4,
+    "text": "Fat"
+  },
+  {
+    "localeId": 16,
+    "recipeNutritionalValueTypeId": 2,
+    "text": "Protein"
+  }
+]

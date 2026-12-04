@@ -1,0 +1,2 @@
+# Root-owned helper validates image paths and keeps the USB module loaded.
+recipeton ALL=(root) NOPASSWD: /usr/bin/python3 /opt/recipeton/tools/tm5_usb.py *

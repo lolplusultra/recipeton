@@ -1,0 +1,627 @@
+[
+  {
+    "localeId": 1,
+    "recipeTimeTypeId": 1,
+    "text": "Prep time"
+  },
+  {
+    "localeId": 1,
+    "recipeTimeTypeId": 5,
+    "text": "Thermomix"
+  },
+  {
+    "localeId": 1,
+    "recipeTimeTypeId": 2,
+    "text": "Total time"
+  },
+  {
+    "localeId": 1,
+    "recipeTimeTypeId": 3,
+    "text": "Waiting time"
+  },
+  {
+    "localeId": 1,
+    "recipeTimeTypeId": 4,
+    "text": "Baking time"
+  },
+  {
+    "localeId": 2,
+    "recipeTimeTypeId": 1,
+    "text": "Arbeitszeit"
+  },
+  {
+    "localeId": 2,
+    "recipeTimeTypeId": 5,
+    "text": "Thermomix-Zeit"
+  },
+  {
+    "localeId": 2,
+    "recipeTimeTypeId": 2,
+    "text": "Gesamtzeit"
+  },
+  {
+    "localeId": 2,
+    "recipeTimeTypeId": 3,
+    "text": "Wartezeit"
+  },
+  {
+    "localeId": 2,
+    "recipeTimeTypeId": 4,
+    "text": "Backzeit"
+  },
+  {
+    "localeId": 3,
+    "recipeTimeTypeId": 1,
+    "text": "Temps de préparation"
+  },
+  {
+    "localeId": 3,
+    "recipeTimeTypeId": 5,
+    "text": "Temps Thermomix"
+  },
+  {
+    "localeId": 3,
+    "recipeTimeTypeId": 2,
+    "text": "Temps total"
+  },
+  {
+    "localeId": 3,
+    "recipeTimeTypeId": 3,
+    "text": "Temps d'attente"
+  },
+  {
+    "localeId": 3,
+    "recipeTimeTypeId": 4,
+    "text": "Temps de cuisson"
+  },
+  {
+    "localeId": 4,
+    "recipeTimeTypeId": 1,
+    "text": "tiempo de preparación"
+  },
+  {
+    "localeId": 4,
+    "recipeTimeTypeId": 5,
+    "text": "tiempoTM"
+  },
+  {
+    "localeId": 4,
+    "recipeTimeTypeId": 2,
+    "text": "tiempo total"
+  },
+  {
+    "localeId": 4,
+    "recipeTimeTypeId": 3,
+    "text": "tiempo de espera"
+  },
+  {
+    "localeId": 4,
+    "recipeTimeTypeId": 4,
+    "text": "tiempo de horno"
+  },
+  {
+    "localeId": 5,
+    "recipeTimeTypeId": 1,
+    "text": "Tempo di preparazione manuale"
+  },
+  {
+    "localeId": 5,
+    "recipeTimeTypeId": 5,
+    "text": "Tempo di utilizzo di Bimby"
+  },
+  {
+    "localeId": 5,
+    "recipeTimeTypeId": 2,
+    "text": "Tempo totale di esecuzione"
+  },
+  {
+    "localeId": 5,
+    "recipeTimeTypeId": 3,
+    "text": "Tempo di attesa (riposo, lievitazione, refrigerazione...)"
+  },
+  {
+    "localeId": 5,
+    "recipeTimeTypeId": 4,
+    "text": "Tempo di cottura in forno"
+  },
+  {
+    "localeId": 6,
+    "recipeTimeTypeId": 1,
+    "text": "Tempo de preparação"
+  },
+  {
+    "localeId": 6,
+    "recipeTimeTypeId": 5,
+    "text": "Tempo Bimby"
+  },
+  {
+    "localeId": 6,
+    "recipeTimeTypeId": 2,
+    "text": "Tempo total"
+  },
+  {
+    "localeId": 6,
+    "recipeTimeTypeId": 3,
+    "text": "Tempo de espera"
+  },
+  {
+    "localeId": 6,
+    "recipeTimeTypeId": 4,
+    "text": "Tempo de forno"
+  },
+  {
+    "localeId": 7,
+    "recipeTimeTypeId": 1,
+    "text": "czas przygotowania"
+  },
+  {
+    "localeId": 7,
+    "recipeTimeTypeId": 5,
+    "text": "czas Thermomix"
+  },
+  {
+    "localeId": 7,
+    "recipeTimeTypeId": 2,
+    "text": "czas całkowity"
+  },
+  {
+    "localeId": 7,
+    "recipeTimeTypeId": 3,
+    "text": "czas oczekiwania"
+  },
+  {
+    "localeId": 7,
+    "recipeTimeTypeId": 4,
+    "text": "czas pieczenia"
+  },
+  {
+    "localeId": 8,
+    "recipeTimeTypeId": 1,
+    "text": "Tiempo de preparación"
+  },
+  {
+    "localeId": 8,
+    "recipeTimeTypeId": 5,
+    "text": "Tiempo Thermomix"
+  },
+  {
+    "localeId": 8,
+    "recipeTimeTypeId": 2,
+    "text": "Tiempo total"
+  },
+  {
+    "localeId": 8,
+    "recipeTimeTypeId": 3,
+    "text": "Tiempo de espera"
+  },
+  {
+    "localeId": 8,
+    "recipeTimeTypeId": 4,
+    "text": "tiempo de horneado"
+  },
+  {
+    "localeId": 9,
+    "recipeTimeTypeId": 1,
+    "text": "準備時間"
+  },
+  {
+    "localeId": 9,
+    "recipeTimeTypeId": 5,
+    "text": "美善品時間"
+  },
+  {
+    "localeId": 9,
+    "recipeTimeTypeId": 2,
+    "text": "總共時間"
+  },
+  {
+    "localeId": 9,
+    "recipeTimeTypeId": 3,
+    "text": "等待時間"
+  },
+  {
+    "localeId": 9,
+    "recipeTimeTypeId": 4,
+    "text": "烘焙時間"
+  },
+  {
+    "localeId": 11,
+    "recipeTimeTypeId": 1,
+    "text": "время приготовления"
+  },
+  {
+    "localeId": 11,
+    "recipeTimeTypeId": 5,
+    "text": "время приготовления на Термомиксе"
+  },
+  {
+    "localeId": 11,
+    "recipeTimeTypeId": 2,
+    "text": "Общее время проготовления"
+  },
+  {
+    "localeId": 11,
+    "recipeTimeTypeId": 3,
+    "text": "Время ожидания"
+  },
+  {
+    "localeId": 11,
+    "recipeTimeTypeId": 4,
+    "text": "время выпекания"
+  },
+  {
+    "localeId": 12,
+    "recipeTimeTypeId": 1,
+    "text": "čas přípravy"
+  },
+  {
+    "localeId": 12,
+    "recipeTimeTypeId": 5,
+    "text": "čas tm"
+  },
+  {
+    "localeId": 12,
+    "recipeTimeTypeId": 2,
+    "text": "celkový čas"
+  },
+  {
+    "localeId": 12,
+    "recipeTimeTypeId": 3,
+    "text": "doba čekání"
+  },
+  {
+    "localeId": 12,
+    "recipeTimeTypeId": 4,
+    "text": "čas pečení"
+  },
+  {
+    "localeId": 13,
+    "recipeTimeTypeId": 1,
+    "text": "Prep time"
+  },
+  {
+    "localeId": 13,
+    "recipeTimeTypeId": 5,
+    "text": "Thermomix"
+  },
+  {
+    "localeId": 13,
+    "recipeTimeTypeId": 2,
+    "text": "Total time"
+  },
+  {
+    "localeId": 13,
+    "recipeTimeTypeId": 3,
+    "text": "Waiting time"
+  },
+  {
+    "localeId": 13,
+    "recipeTimeTypeId": 4,
+    "text": "Baking time"
+  },
+  {
+    "localeId": 14,
+    "recipeTimeTypeId": 1,
+    "text": "Ενεργός χρόνος"
+  },
+  {
+    "localeId": 14,
+    "recipeTimeTypeId": 5,
+    "text": "Thermomix"
+  },
+  {
+    "localeId": 14,
+    "recipeTimeTypeId": 2,
+    "text": "Συνολικός χρόνος"
+  },
+  {
+    "localeId": 14,
+    "recipeTimeTypeId": 3,
+    "text": "Χρόνος αναμονής"
+  },
+  {
+    "localeId": 14,
+    "recipeTimeTypeId": 4,
+    "text": "Χρόνος ψησίματος"
+  },
+  {
+    "localeId": 15,
+    "recipeTimeTypeId": 1,
+    "text": "Voorbereidingstijd"
+  },
+  {
+    "localeId": 15,
+    "recipeTimeTypeId": 5,
+    "text": "Thermomix"
+  },
+  {
+    "localeId": 15,
+    "recipeTimeTypeId": 2,
+    "text": "Totale tijd"
+  },
+  {
+    "localeId": 15,
+    "recipeTimeTypeId": 3,
+    "text": "Wachttijd"
+  },
+  {
+    "localeId": 15,
+    "recipeTimeTypeId": 4,
+    "text": "Baktijd"
+  },
+  {
+    "localeId": 16,
+    "recipeTimeTypeId": 1,
+    "text": "准备时间"
+  },
+  {
+    "localeId": 16,
+    "recipeTimeTypeId": 5,
+    "text": "美善品时间"
+  },
+  {
+    "localeId": 16,
+    "recipeTimeTypeId": 2,
+    "text": "总共时间"
+  },
+  {
+    "localeId": 16,
+    "recipeTimeTypeId": 3,
+    "text": "等待时间"
+  },
+  {
+    "localeId": 16,
+    "recipeTimeTypeId": 4,
+    "text": "烘焙时间"
+  },
+  {
+    "localeId": 17,
+    "recipeTimeTypeId": 1,
+    "text": "Prep time"
+  },
+  {
+    "localeId": 17,
+    "recipeTimeTypeId": 5,
+    "text": "Thermomix"
+  },
+  {
+    "localeId": 17,
+    "recipeTimeTypeId": 2,
+    "text": "Total time"
+  },
+  {
+    "localeId": 17,
+    "recipeTimeTypeId": 3,
+    "text": "Waiting time"
+  },
+  {
+    "localeId": 17,
+    "recipeTimeTypeId": 4,
+    "text": "Baking time"
+  },
+  {
+    "localeId": 18,
+    "recipeTimeTypeId": 1,
+    "text": "准备时间"
+  },
+  {
+    "localeId": 18,
+    "recipeTimeTypeId": 5,
+    "text": "美善品时间"
+  },
+  {
+    "localeId": 18,
+    "recipeTimeTypeId": 2,
+    "text": "总共时间"
+  },
+  {
+    "localeId": 18,
+    "recipeTimeTypeId": 3,
+    "text": "等待时间"
+  },
+  {
+    "localeId": 18,
+    "recipeTimeTypeId": 4,
+    "text": "烘焙时间"
+  },
+  {
+    "localeId": 19,
+    "recipeTimeTypeId": 1,
+    "text": "Arbeitszeit"
+  },
+  {
+    "localeId": 19,
+    "recipeTimeTypeId": 5,
+    "text": "Thermomix-Zeit"
+  },
+  {
+    "localeId": 19,
+    "recipeTimeTypeId": 2,
+    "text": "Gesamtzeit"
+  },
+  {
+    "localeId": 19,
+    "recipeTimeTypeId": 3,
+    "text": "Wartezeit"
+  },
+  {
+    "localeId": 19,
+    "recipeTimeTypeId": 4,
+    "text": "Backzeit"
+  },
+  {
+    "localeId": 20,
+    "recipeTimeTypeId": 1,
+    "text": "Prep time"
+  },
+  {
+    "localeId": 20,
+    "recipeTimeTypeId": 5,
+    "text": "Thermomix"
+  },
+  {
+    "localeId": 20,
+    "recipeTimeTypeId": 2,
+    "text": "Total time"
+  },
+  {
+    "localeId": 20,
+    "recipeTimeTypeId": 3,
+    "text": "Waiting time"
+  },
+  {
+    "localeId": 20,
+    "recipeTimeTypeId": 4,
+    "text": "Baking time"
+  },
+  {
+    "localeId": 21,
+    "recipeTimeTypeId": 1,
+    "text": "Tempo de preparação"
+  },
+  {
+    "localeId": 21,
+    "recipeTimeTypeId": 5,
+    "text": "Tempo Bimby"
+  },
+  {
+    "localeId": 21,
+    "recipeTimeTypeId": 2,
+    "text": "Tempo total"
+  },
+  {
+    "localeId": 21,
+    "recipeTimeTypeId": 3,
+    "text": "Tempo de espera"
+  },
+  {
+    "localeId": 21,
+    "recipeTimeTypeId": 4,
+    "text": "Tempo de forno"
+  },
+  {
+    "localeId": 22,
+    "recipeTimeTypeId": 1,
+    "text": "tiempo de preparación"
+  },
+  {
+    "localeId": 22,
+    "recipeTimeTypeId": 5,
+    "text": "tiempoTM"
+  },
+  {
+    "localeId": 22,
+    "recipeTimeTypeId": 2,
+    "text": "tiempo total"
+  },
+  {
+    "localeId": 22,
+    "recipeTimeTypeId": 3,
+    "text": "tiempo de espera"
+  },
+  {
+    "localeId": 22,
+    "recipeTimeTypeId": 4,
+    "text": "tiempo de horno"
+  },
+  {
+    "localeId": 23,
+    "recipeTimeTypeId": 1,
+    "text": "Prep time"
+  },
+  {
+    "localeId": 23,
+    "recipeTimeTypeId": 5,
+    "text": "Thermomix"
+  },
+  {
+    "localeId": 23,
+    "recipeTimeTypeId": 2,
+    "text": "Total time"
+  },
+  {
+    "localeId": 23,
+    "recipeTimeTypeId": 3,
+    "text": "Waiting time"
+  },
+  {
+    "localeId": 23,
+    "recipeTimeTypeId": 4,
+    "text": "Baking time"
+  },
+  {
+    "localeId": 30,
+    "recipeTimeTypeId": 1,
+    "text": "Prep time"
+  },
+  {
+    "localeId": 30,
+    "recipeTimeTypeId": 5,
+    "text": "Thermomix"
+  },
+  {
+    "localeId": 30,
+    "recipeTimeTypeId": 2,
+    "text": "Total time"
+  },
+  {
+    "localeId": 30,
+    "recipeTimeTypeId": 3,
+    "text": "Waiting time"
+  },
+  {
+    "localeId": 30,
+    "recipeTimeTypeId": 4,
+    "text": "Baking time"
+  },
+  {
+    "localeId": 31,
+    "recipeTimeTypeId": 1,
+    "text": "Temps de préparation"
+  },
+  {
+    "localeId": 31,
+    "recipeTimeTypeId": 5,
+    "text": "Temps Thermomix"
+  },
+  {
+    "localeId": 31,
+    "recipeTimeTypeId": 2,
+    "text": "Temps total"
+  },
+  {
+    "localeId": 31,
+    "recipeTimeTypeId": 3,
+    "text": "Temps d'attente"
+  },
+  {
+    "localeId": 31,
+    "recipeTimeTypeId": 4,
+    "text": "Temps de cuisson"
+  },
+  {
+    "localeId": 32,
+    "recipeTimeTypeId": 1,
+    "text": "Tempo de preparação"
+  },
+  {
+    "localeId": 32,
+    "recipeTimeTypeId": 5,
+    "text": "Tempo Bimby"
+  },
+  {
+    "localeId": 32,
+    "recipeTimeTypeId": 2,
+    "text": "Tempo total"
+  },
+  {
+    "localeId": 32,
+    "recipeTimeTypeId": 3,
+    "text": "Tempo de espera"
+  },
+  {
+    "localeId": 32,
+    "recipeTimeTypeId": 4,
+    "text": "Tempo de forno"
+  }
+]

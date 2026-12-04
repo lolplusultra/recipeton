@@ -1,0 +1,21 @@
+[Unit]
+Description=Receipton cookbook service for Thermomix TM5
+Wants=network-online.target
+After=network-online.target
+After=recipeton-gadget.service
+
+[Service]
+Type=simple
+User=recipeton
+Group=recipeton
+WorkingDirectory=/home/recipeton
+Environment=HOME=/home/recipeton
+EnvironmentFile=/etc/recipeton/recipeton.env
+ExecStart=/usr/bin/java -Xms32m -Xmx160m -XX:MaxMetaspaceSize=128m -XX:+UseSerialGC -jar /opt/recipeton/recipeton.jar --spring.profiles.active=noapi
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=30
+SuccessExitStatus=143
+
+[Install]
+WantedBy=multi-user.target

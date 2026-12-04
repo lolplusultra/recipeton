@@ -1,0 +1,8 @@
+[
+  {
+    "name": "javax.persistence.QueryHint",
+    "allDeclaredFields": true,
+    "allDeclaredConstructors": true,
+    "allDeclaredMethods": true
+  }
+]

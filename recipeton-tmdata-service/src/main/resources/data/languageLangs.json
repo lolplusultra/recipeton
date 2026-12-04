@@ -1,0 +1,127 @@
+[
+  {
+    "localeId": 1,
+    "languageId": 1,
+    "text": "English (GB)"
+  },
+  {
+    "localeId": 2,
+    "languageId": 2,
+    "text": "deutsch"
+  },
+  {
+    "localeId": 3,
+    "languageId": 3,
+    "text": "français"
+  },
+  {
+    "localeId": 4,
+    "languageId": 4,
+    "text": "español"
+  },
+  {
+    "localeId": 5,
+    "languageId": 5,
+    "text": "italiano"
+  },
+  {
+    "localeId": 6,
+    "languageId": 6,
+    "text": "português"
+  },
+  {
+    "localeId": 7,
+    "languageId": 7,
+    "text": "polski"
+  },
+  {
+    "localeId": 8,
+    "languageId": 8,
+    "text": "Mexican español"
+  },
+  {
+    "localeId": 9,
+    "languageId": 9,
+    "text": "Trad. Chinese (Taiwan)"
+  },
+  {
+    "localeId": 11,
+    "languageId": 11,
+    "text": "Russian"
+  },
+  {
+    "localeId": 12,
+    "languageId": 12,
+    "text": "Czech"
+  },
+  {
+    "localeId": 13,
+    "languageId": 13,
+    "text": "English (Australia)"
+  },
+  {
+    "localeId": 14,
+    "languageId": 14,
+    "text": "Greek (Cyprus)"
+  },
+  {
+    "localeId": 15,
+    "languageId": 15,
+    "text": "Nederlands"
+  },
+  {
+    "localeId": 16,
+    "languageId": 16,
+    "text": "Simp. Chinese (China)"
+  },
+  {
+    "localeId": 17,
+    "languageId": 17,
+    "text": "English (Malaysia)"
+  },
+  {
+    "localeId": 18,
+    "languageId": 18,
+    "text": "Simp. Chinese (Malaysia)"
+  },
+  {
+    "localeId": 19,
+    "languageId": 19,
+    "text": "German (Austria)"
+  },
+  {
+    "localeId": 20,
+    "languageId": 20,
+    "text": "Korean (South Korea)"
+  },
+  {
+    "localeId": 21,
+    "languageId": 21,
+    "text": "Portuguese (Brazil)"
+  },
+  {
+    "localeId": 22,
+    "languageId": 22,
+    "text": "Spanish (Chile)"
+  },
+  {
+    "localeId": 23,
+    "languageId": 23,
+    "text": "Hungarian"
+  },
+  {
+    "localeId": 30,
+    "languageId": 30,
+    "text": "English (US)"
+  },
+  {
+    "localeId": 31,
+    "languageId": 31,
+    "text": "French (Canada)"
+  },
+  {
+    "localeId": 32,
+    "languageId": 32,
+    "text": "Portuguese (Angola)"
+  }
+]

@@ -1,0 +1,171 @@
+<div class="workspace">
+  <aside class="sidebar" aria-label="Navigation und TM5-Status">
+    <a class="brand" routerLink="/recipeton" aria-label="Meine TM5-Rezepte – Startseite">
+      <span class="brand-icon"><app-local-icon name="restaurant"></app-local-icon></span>
+      <span>Meine TM5-Rezepte<small>Deine Küche. Deine Auswahl.</small></span>
+    </a>
+    <span class="section-label">DEINE SAMMLUNG</span>
+    <nav aria-label="Rezeptansichten">
+      <button (click)="navigate('library')" [class.current]="view === 'library'" [attr.aria-current]="view === 'library' ? 'page' : null">
+        <app-local-icon name="menu_book"></app-local-icon><span>Bibliothek</span><span class="count">{{ state?.libraryCount || 0 }}</span>
+      </button>
+      <button (click)="navigate('favorites')" [class.current]="view === 'favorites'" [attr.aria-current]="view === 'favorites' ? 'page' : null">
+        <app-local-icon name="star_outline"></app-local-icon><span>Favoriten</span><span class="count">{{ state?.favoriteIds?.length || 0 }}</span>
+      </button>
+      <button (click)="navigate('selection')" [class.current]="view === 'selection'" [attr.aria-current]="view === 'selection' ? 'page' : null">
+        <app-local-icon name="bookmark_border"></app-local-icon><span>Aktuelles</span><span class="count">{{ state?.selectedIds.length || 0 }}</span>
+      </button>
+      <button (click)="navigate('active')" [class.current]="view === 'active'" [attr.aria-current]="view === 'active' ? 'page' : null">
+        <app-local-icon name="kitchen"></app-local-icon><span>Auf dem TM5</span><span class="count">{{ state?.activeIds.length || 0 }}</span>
+      </button>
+    </nav>
+    <section class="device" *ngIf="state" aria-label="TM5 aktualisieren">
+      <div class="device-heading"><span class="device-dot"></span><strong>Dein TM5</strong><span class="local">LOKAL</span></div>
+      <p>{{ state.activeIds.length }} Rezepte bereitgestellt</p>
+      <p class="pending" *ngIf="state.dirty">{{ added || removed ? added + ' hinzufügen · ' + removed + ' entfernen' : 'Rezeptänderungen bereit zur Übertragung' }}</p>
+      <p class="up-to-date" *ngIf="!state.dirty && !state.job.running"><app-local-icon name="check_circle_outline"></app-local-icon> Auswahl ist aktuell</p>
+      <button #updateButton class="primary update-button" (click)="update()" [disabled]="!canUpdate">
+        <app-local-icon [name]="state.job.running || starting ? 'hourglass_empty' : 'sync'"></app-local-icon>
+        {{ state.job.running || starting ? 'Wird aktualisiert …' : 'TM5 aktualisieren' }}
+      </button>
+      <p class="device-note">Deine Auswahl ändert sich sofort. Der Klick auf „TM5 aktualisieren“ startet die Übertragung direkt.</p>
+      <p class="device-note" *ngIf="!state.buildAvailable">Image-Werkzeug noch nicht eingerichtet.</p>
+    </section>
+    <div class="lists-heading"><app-local-icon name="list"></app-local-icon><span>Meine Listen</span><span class="count">{{ state?.lists?.length || 0 }}</span></div>
+    <form class="new-list" (ngSubmit)="createList()">
+      <input name="newListName" [(ngModel)]="newListName" maxlength="80" placeholder="Neue Liste" aria-label="Name der neuen Liste" [disabled]="savingList" />
+      <button type="submit" [disabled]="!newListName.trim() || savingList" aria-label="Liste erstellen"><app-local-icon name="add"></app-local-icon></button>
+    </form>
+    <nav class="custom-lists" aria-label="Eigene Rezeptlisten">
+      <button *ngFor="let list of state?.lists" (click)="openList(list)" [class.current]="view === 'list' && listId === list.id">
+        <app-local-icon name="list"></app-local-icon><span>{{ list.name }}</span><span class="count">{{ list.recipeIds.length }}</span>
+      </button>
+    </nav>
+    <div class="sidebar-footer"><app-local-icon name="lock_outline"></app-local-icon> Rezepte bleiben auf deinem Pi.</div>
+    <div *ngIf="state?.securityEnabled" class="login-container"><app-login-menuitem (loginError)="error = $event"></app-login-menuitem></div>
+  </aside>
+
+  <main>
+    <header class="page-header">
+      <div><h1>{{ title }}</h1><p>{{ description }}</p></div>
+      <button class="icon-button" (click)="refresh()" aria-label="Ansicht neu laden" title="Ansicht neu laden"><app-local-icon name="refresh"></app-local-icon></button>
+    </header>
+    <div class="message error" *ngIf="error" role="alert"><app-local-icon name="error_outline"></app-local-icon><span>{{ error }}</span><button (click)="error = ''" aria-label="Fehlermeldung schließen">×</button></div>
+    <div class="message notice" *ngIf="notice" role="status"><app-local-icon name="check_circle_outline"></app-local-icon><span>{{ notice }}</span><button (click)="notice = ''" aria-label="Hinweis schließen">×</button></div>
+    <form class="url-import" *ngIf="view === 'library'" (ngSubmit)="importRecipe()">
+      <label for="recipe-url">Rezeptwelt-Rezept hinzufügen</label>
+      <div><input id="recipe-url" type="url" name="recipeUrl" [(ngModel)]="importUrl" placeholder="https://www.rezeptwelt.de/…" required maxlength="2000" [disabled]="importing" /><button class="primary" type="submit" [disabled]="importing || !importUrl.trim()">{{ importing ? 'Importiert …' : 'Importieren' }}</button></div>
+      <small>Importiert Bild, Zutaten und Schritte. Eindeutige Geräteangaben werden ohne KI erkannt. Mit dem Hinzufügen zur TM5-Auswahl gilt das Rezept als von dir geprüft. Keine automatische Veröffentlichung.</small>
+    </form>
+    <section class="favorites-action" *ngIf="view === 'favorites' && state">
+      <p>Sterne merken Rezepte unabhängig vom TM5. Du kannst die vorgemerkte Auswahl anschließend durch deine Favoriten ersetzen.</p>
+      <button class="primary" (click)="confirmingFavorites = true" [disabled]="!state.favoriteIds?.length">Favoriten für den TM5 vormerken</button>
+    </section>
+    <section class="list-action" *ngIf="view === 'list' && currentList">
+      <p>{{ currentList.recipeIds.length }} {{ currentList.recipeIds.length === 1 ? 'Rezept' : 'Rezepte' }} in dieser Liste.</p>
+      <div><button class="primary" (click)="useCurrentList()">Für den TM5 vormerken</button><button (click)="renameCurrentList()">Umbenennen</button><button (click)="deleteCurrentList()">Löschen</button></div>
+    </section>
+    <section class="job" *ngIf="state?.job.running || state?.job.status === 'failed'" [class.failed]="state?.job.status === 'failed'" aria-live="polite">
+      <strong>{{ state.job.running ? 'Deine Auswahl wird vorbereitet' : 'Aktualisierung nicht abgeschlossen' }}</strong>
+      <p>{{ state.job.message }}</p>
+      <mat-progress-bar *ngIf="state.job.running" mode="indeterminate"></mat-progress-bar>
+      <small *ngIf="state.job.running">Bitte bis zum Abschluss nicht mit dem TM5 kochen. Du kannst weiter auswählen; diese Änderungen bleiben für die nächste Aktualisierung vorgemerkt.</small>
+      <small *ngIf="!state.job.running">Auftrag: {{ state.job.id }} · Quellen und Protokoll bleiben auf dem Pi erhalten.</small>
+    </section>
+    <section class="filters" aria-label="Rezepte suchen und filtern">
+      <label class="search"><app-local-icon name="search"></app-local-icon><input type="search" [(ngModel)]="query" (ngModelChange)="search()" placeholder="Rezept oder Kategorie suchen" aria-label="Rezept oder Kategorie suchen" /></label>
+      <label class="warning-filter"><input type="checkbox" [(ngModel)]="warnings" (change)="filterWarnings()" /> Nur mit Prüfhinweis</label>
+    </section>
+    <div class="results-heading"><span>{{ total }} {{ total === 1 ? 'Rezept' : 'Rezepte' }}<span *ngIf="query"> für „{{ query }}“</span></span><span *ngIf="loading" role="status">Wird geladen …</span><span *ngIf="!loading && total">Seite {{ page + 1 }} von {{ pages }}</span></div>
+    <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+    <section class="recipe-grid" aria-label="Rezepte">
+      <article class="recipe-card" *ngFor="let item of items; trackBy: trackRecipe">
+        <button class="favorite-button" (click)="toggleFavorite(item)" [class.marked]="item.favorite" [disabled]="savingFavorites.has(item.id) || (item.missing && !item.favorite) || !state" [attr.aria-pressed]="item.favorite" [attr.aria-label]="(item.favorite ? 'Favorit entfernen: ' : 'Als Favorit merken: ') + item.name" [title]="item.favorite ? 'Favorit entfernen' : 'Als Favorit merken'"><app-local-icon [name]="item.favorite ? 'star' : 'star_outline'"></app-local-icon></button>
+        <button class="image-button" (click)="open(item)" [disabled]="item.missing" [attr.aria-label]="item.name + ' ansehen'">
+          <img *ngIf="!item.missing" [src]="thumbnail(item)" alt="" loading="lazy" />
+          <span class="image-placeholder" *ngIf="item.missing"><app-local-icon name="image_not_supported"></app-local-icon></span>
+          <span class="active-badge" *ngIf="item.onTm5"><app-local-icon name="check"></app-local-icon> Auf dem TM5</span>
+        </button>
+        <div class="recipe-content">
+          <p class="recipe-category">{{ categories(item) || 'Deine Rezeptbibliothek' }}</p>
+          <h2><button (click)="open(item)" [disabled]="item.missing">{{ item.name }}</button></h2>
+          <p *ngIf="item.edited" class="ingredient-warning">Persönliche Fassung vorhanden</p>
+          <p class="ingredient-warning" *ngIf="item.warning"><app-local-icon name="info_outline"></app-local-icon>Zutatenzuordnung prüfen</p>
+          <p class="missing-warning" *ngIf="item.missing">Quelldatei nicht mehr verfügbar.</p>
+          <p class="missing-warning" *ngIf="item.selectable === false && !item.missing && !included(item)">{{ item.unavailableReason }}</p>
+          <div class="card-actions">
+            <div class="card-status">
+            <span class="selection-label" *ngIf="included(item)"><app-local-icon name="bookmark"></app-local-icon> Unter „Aktuelles“</span>
+            <span class="selection-label" *ngIf="!included(item) && item.onTm5 && view !== 'list'">Zum Entfernen vorgemerkt</span>
+            </div>
+            <div class="card-action-buttons">
+            <button class="selection-button" [class.selected]="included(item)" (click)="toggle(item)" [disabled]="savingIds.has(item.id) || (item.missing && included(item)) || (item.selectable === false && !included(item)) || !state" [attr.aria-label]="(included(item) ? 'Aus Aktuelles entfernen: ' : 'Zu Aktuelles hinzufügen: ') + item.name">
+              <app-local-icon [name]="included(item) ? 'remove' : 'add'"></app-local-icon>{{ savingIds.has(item.id) ? 'Speichert …' : view === 'list' ? (included(item) ? 'Aus „Aktuelles“' : 'Zu „Aktuelles“') : included(item) ? 'Entfernen' : 'Hinzufügen' }}
+            </button>
+            <button class="list-remove-button" *ngIf="view === 'list'" (click)="removeFromCurrentList(item)" [disabled]="savingIds.has(item.id)">Aus Liste entfernen</button>
+            <select class="add-to-list" *ngIf="view !== 'list' && state?.lists?.length" aria-label="Rezept zu einer Liste hinzufügen" title="In Liste speichern" [disabled]="savingIds.has(item.id)" (change)="addToList(item, $any($event.target).value); $any($event.target).value = ''">
+              <option value="">In Liste …</option>
+              <option *ngFor="let list of state.lists" [value]="list.id" [disabled]="list.recipeIds.includes(item.id)">{{ list.name }}{{ list.recipeIds.includes(item.id) ? ' ✓' : '' }}</option>
+            </select>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+    <section class="empty" *ngIf="!loading && !items.length">
+      <app-local-icon [name]="query || warnings ? 'search_off' : 'menu_book'"></app-local-icon>
+      <h2>{{ query || warnings ? 'Keine passenden Rezepte' : view === 'favorites' ? 'Noch keine Favoriten' : view === 'selection' ? 'Platz für deine Lieblingsrezepte' : view === 'active' ? 'Noch keine Rezepte bereitgestellt' : 'Deine Bibliothek ist noch leer' }}</h2>
+      <p>{{ query || warnings ? 'Versuche einen anderen Suchbegriff oder ändere den Filter.' : view === 'favorites' ? 'Merke Rezepte aus der Bibliothek mit dem Stern. Das ändert noch nicht deine TM5-Auswahl.' : view === 'selection' ? 'Füge einzelne Rezepte aus der Bibliothek hinzu. Du musst keine Kochbücher organisieren.' : view === 'active' ? 'Stelle deine Auswahl zusammen und aktualisiere anschließend den TM5.' : 'Importiere einen Rezeptwelt-Link.' }}</p>
+      <button class="primary" *ngIf="view !== 'library' && !query && !warnings" (click)="navigate('library')">Bibliothek öffnen</button>
+    </section>
+    <footer class="pagination" *ngIf="total > 24"><button (click)="paginate(-1)" [disabled]="page === 0 || loading">← Zurück</button><span>Seite {{ page + 1 }} von {{ pages }}</span><button (click)="paginate(1)" [disabled]="page + 1 >= pages || loading">Weiter →</button></footer>
+  </main>
+</div>
+
+<div class="modal-backdrop" *ngIf="confirmingFavorites" (keydown.escape)="!replacingFavorites && (confirmingFavorites = false)">
+  <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="favorites-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
+    <h2 id="favorites-title">Favoriten als TM5-Auswahl?</h2>
+    <p>Ersetzt deine bisher vorgemerkte Auswahl durch alle {{ state.favoriteIds?.length || 0 }} Favoriten. Damit gelten die Rezepte als von dir auf Mengen, Zubehör und TM5-Eignung geprüft.</p>
+    <p>Das aktive Kochbuch bleibt unverändert. Veröffentlicht wird erst später mit „TM5 aktualisieren“.</p>
+    <div class="dialog-actions"><button (click)="confirmingFavorites = false" [disabled]="replacingFavorites">Abbrechen</button><button class="primary" (click)="useFavorites()" [disabled]="replacingFavorites">Auswahl ersetzen</button></div>
+  </section>
+</div>
+
+<div class="modal-backdrop" *ngIf="preview" (keydown.escape)="closePreview()">
+  <section class="preview-dialog" role="dialog" aria-modal="true" aria-labelledby="preview-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
+    <header><h2 id="preview-title">{{ editing ? 'Rezept bearbeiten' : detail?.name || preview.name }}</h2><div class="preview-tools"><button *ngIf="detail && !editing" type="button" class="icon-button" (click)="editing = true" [disabled]="preview.missing || preview.selectable === false" aria-label="Rezept bearbeiten" title="Rezept bearbeiten"><app-local-icon name="edit"></app-local-icon></button><button #previewClose type="button" class="icon-button" (click)="closePreview()" aria-label="Rezept schließen"><app-local-icon name="close"></app-local-icon></button></div></header>
+    <mat-progress-bar *ngIf="detailLoading" mode="indeterminate"></mat-progress-bar>
+    <div class="preview-body" *ngIf="editing"><app-recipe-editor [recipeId]="preview.id" (saved)="editedRecipe($event)" (closed)="editing = false"></app-recipe-editor></div>
+    <div class="preview-body" *ngIf="detail && !editing">
+      <p *ngIf="personalPreview">Persönliche Fassung · Erst mit „TM5 aktualisieren“ veröffentlichen.</p>
+      <img class="preview-image" [src]="image()" alt="" />
+      <div class="preview-warning" *ngIf="preview.warning">Die Zutaten konnten nicht vollständig den Schritten zugeordnet werden. Mengen und Schritte mit dem Original vergleichen.</div>
+      <p class="yield">{{ detail.recipeYield }}</p>
+      <p *ngIf="detail.source?.startsWith('https://www.rezeptwelt.de/')"><a [href]="detail.source" target="_blank" rel="noopener noreferrer">Originalrezept auf Rezeptwelt öffnen ↗</a> · Originalmodell: {{ (preparation?.originalDevices || detail.devices)?.join(', ') }}</p>
+      <div class="manual-review" *ngIf="!personalPreview && detail.source?.startsWith('https://www.rezeptwelt.de/')">
+        <strong>Geräteerkennung ohne KI</strong>
+        <p>Mit dem Hinzufügen zur TM5-Auswahl gilt das Rezept als von dir geprüft. Mengen, Zubehör und Originalmodell bleiben in deiner Verantwortung. Nicht erkannte Angaben selbst einstellen.</p>
+        <ng-container *ngIf="preparation">
+          <p>{{ preparation.commands.length }} eindeutige Geräteangaben erkannt:</p>
+          <ul class="recognized-commands"><li *ngFor="let command of preparation.commands">Schritt {{ command.step }}: {{ command.source }} → {{ command.normalized }}</li></ul>
+          <p *ngIf="!preparation.commands.length">Keine automatischen Gerätewerte. Das Rezept bleibt eine Textanleitung.</p>
+          <div class="recognition-warning" *ngFor="let warning of preparation.warnings"><p>Schritt {{ warning.step }} – manuell: {{ warning.text }}</p></div>
+        </ng-container>
+        <p *ngIf="preparationError" role="alert">{{ preparationError }}</p>
+      </div>
+      <ng-container *ngFor="let section of detail.recipeSections">
+        <section class="recipe-section" *ngIf="section.ingredients?.length || section.instructions?.length">
+          <h3 *ngIf="section.name">{{ section.name }}</h3>
+          <ng-container *ngIf="section.ingredients?.length">
+            <h4>Zutaten</h4><ul><li *ngFor="let ingredient of section.ingredients">{{ ingredient }}</li></ul>
+          </ng-container>
+          <ng-container *ngIf="section.instructions?.length">
+            <h4>Zubereitung</h4><ol><li *ngFor="let step of section.instructions">{{ instruction(step) }}</li></ol>
+          </ng-container>
+        </section>
+      </ng-container>
+      <section *ngIf="(personalPreview ? detail : preparation?.recipe || detail).hints?.length"><h3>Tipps</h3><p *ngFor="let hint of (personalPreview ? detail : preparation?.recipe || detail).hints">{{ hint }}</p></section>
+    </div>
+    <footer *ngIf="!editing"><span>{{ preview.unavailableReason || 'Ändert nur „Aktuelles“, noch nicht den TM5.' }}</span><div class="preview-actions"><select *ngIf="state?.lists?.length" aria-label="Rezept zu einer Liste hinzufügen" [disabled]="savingIds.has(preview.id)" (change)="addToList(preview, $any($event.target).value); $any($event.target).value = ''"><option value="">In Liste speichern …</option><option *ngFor="let list of state.lists" [value]="list.id" [disabled]="list.recipeIds.includes(preview.id)">{{ list.name }}{{ list.recipeIds.includes(preview.id) ? ' ✓' : '' }}</option></select><button class="primary" (click)="toggle(preview)" [disabled]="savingIds.has(preview.id) || !state || (preview.selectable === false && !state?.selectedIds.includes(preview.id))">{{ state?.selectedIds.includes(preview.id) ? 'Aus „Aktuelles“ entfernen' : 'Zu „Aktuelles“ hinzufügen' }}</button></div></footer>
+  </section>
+</div>

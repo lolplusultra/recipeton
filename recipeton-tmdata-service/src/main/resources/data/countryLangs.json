@@ -1,0 +1,132 @@
+[
+  {
+    "localeId": 1,
+    "countryId": 8,
+    "text": "VI"
+  },
+  {
+    "localeId": 1,
+    "countryId": 19,
+    "text": "UK"
+  },
+  {
+    "localeId": 2,
+    "countryId": 2,
+    "text": "Deutschland"
+  },
+  {
+    "localeId": 3,
+    "countryId": 3,
+    "text": "La France"
+  },
+  {
+    "localeId": 4,
+    "countryId": 4,
+    "text": "España"
+  },
+  {
+    "localeId": 5,
+    "countryId": 5,
+    "text": "Italia"
+  },
+  {
+    "localeId": 6,
+    "countryId": 9,
+    "text": "Portugal"
+  },
+  {
+    "localeId": 7,
+    "countryId": 10,
+    "text": "Polska"
+  },
+  {
+    "localeId": 8,
+    "countryId": 11,
+    "text": "México"
+  },
+  {
+    "localeId": 9,
+    "countryId": 12,
+    "text": "台湾"
+  },
+  {
+    "localeId": 11,
+    "countryId": 13,
+    "text": "Russia"
+  },
+  {
+    "localeId": 12,
+    "countryId": 14,
+    "text": "Czechia"
+  },
+  {
+    "localeId": 13,
+    "countryId": 15,
+    "text": "Australia"
+  },
+  {
+    "localeId": 14,
+    "countryId": 17,
+    "text": "Cyprus (Greek)"
+  },
+  {
+    "localeId": 15,
+    "countryId": 18,
+    "text": "Nederland"
+  },
+  {
+    "localeId": 16,
+    "countryId": 16,
+    "text": "中国"
+  },
+  {
+    "localeId": 17,
+    "countryId": 20,
+    "text": "Malaysia (English)"
+  },
+  {
+    "localeId": 18,
+    "countryId": 21,
+    "text": "Malaysia (Simp. Chinese)"
+  },
+  {
+    "localeId": 19,
+    "countryId": 22,
+    "text": "Austria"
+  },
+  {
+    "localeId": 20,
+    "countryId": 23,
+    "text": "South Korea"
+  },
+  {
+    "localeId": 21,
+    "countryId": 24,
+    "text": "Brazil"
+  },
+  {
+    "localeId": 22,
+    "countryId": 25,
+    "text": "Chile"
+  },
+  {
+    "localeId": 23,
+    "countryId": 26,
+    "text": "Hungary"
+  },
+  {
+    "localeId": 30,
+    "countryId": 36,
+    "text": "US"
+  },
+  {
+    "localeId": 31,
+    "countryId": 37,
+    "text": "Canada"
+  },
+  {
+    "localeId": 32,
+    "countryId": 27,
+    "text": "Angola"
+  }
+]

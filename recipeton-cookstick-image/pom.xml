@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.gitlab.tincomisc</groupId>
+    <artifactId>recipeton-builder</artifactId>
+    <version>0.4.0-SNAPSHOT</version>
+  </parent>
+  <artifactId>recipeton-cookstick-image</artifactId>
+  <version>0.4.0-SNAPSHOT</version>
+  <properties>
+    <monorepo.root.relative.path>../</monorepo.root.relative.path>
+    <start-class>com.recipeton.tmdata.importer.CookstickImageBuilder</start-class>
+    <jacoco.argLine>
+    </jacoco.argLine>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+  <build><plugins><plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-jar-plugin</artifactId><configuration><archive><manifest><mainClass>com.recipeton.tmdata.importer.CookstickImageBuilder</mainClass></manifest></archive></configuration></plugin></plugins></build>
+</project>

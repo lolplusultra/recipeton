@@ -1,0 +1,37 @@
+{
+  "resources": [
+    {
+      "pattern": "org/springdoc/core/CacheOrGroupedOpenApiCondition.OnCacheDisabled.class"
+    },
+    {
+      "pattern": "org/springdoc/core/CacheOrGroupedOpenApiCondition.OnMultipleOpenApiSupportCondition.class"
+    },
+    {
+      "pattern": "org/springdoc/core/MultipleOpenApiSupportCondition.class"
+    },
+    {
+      "pattern": "org/springdoc/core/MultipleOpenApiSupportCondition.OnActuatorDifferentPort.class"
+    },
+    {
+      "pattern": "org/springdoc/core/MultipleOpenApiSupportCondition.OnMultipleOpenApiSupportCondition.class"
+    },
+    {
+      "pattern": "org/springdoc/core/MultipleOpenApiSupportCondition.OnGroupConfigProperty.class"
+    },
+    {
+      "pattern": "org/springdoc/core/MultipleOpenApiSupportCondition.OnGroupedOpenApiBean.class"
+    },
+    {
+      "pattern": "org/springdoc/core/MultipleOpenApiGroupsCondition.class"
+    },
+    {
+      "pattern": "org/springdoc/core/MultipleOpenApiGroupsCondition.OnGroupConfigProperty.class"
+    },
+    {
+      "pattern": "org/springdoc/core/MultipleOpenApiGroupsCondition.OnGroupedOpenApiBean.class"
+    },
+    {
+      "pattern": "^public/.*"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+Recipeton public experimental subset — prepared 2026-12-04
+
+Derived from tincomisc/recipeton (https://gitlab.com/tincomisc/recipeton),
+Copyright (C) 2021 tincomisc, GNU GPL version 3 or later.
+Original copyright and licence notices remain in the imported source files.
+Additional work: Copyright (C) 2026 Recipeton contributors, GPL-3.0-or-later.
+See LICENSE for the licence text and its no-warranty provisions.
+
+Source snapshot: thermomix-zero tree at commit
+b0dc26290e44afd26421c4286e03154494a88c9b plus the personal recipe editor changes.
+Unrelated Git history is not included. Public-subset changes: removal of crawlers
+and account integration, reduced Maven reactor, Spring Boot 2.7.18 baseline,
+private file-based media keys, no automatic media downloads, localhost/SSH
+defaults, required write password, synthetic test data and public setup docs.
+
+Generic cookbook graphics and functional schema/reference tables are retained
+from the upstream GPL distribution. This does not grant rights to third-party
+recipes, photos, firmware, media images or keys. Material Design Icons are bundled
+through @iconify-icons/mdi. Retain dependency licences when distributing builds.
+Other dependencies retain their respective licences.
+
+Thermomix, TM5, Cookidoo, Rezeptwelt and Raspberry Pi are names/trademarks of
+their respective owners. This independent project is not endorsed by Vorwerk or
+Raspberry Pi. No manufacturer firmware, media key, base image, downloaded recipe
+collection or browser/account session is distributed here.

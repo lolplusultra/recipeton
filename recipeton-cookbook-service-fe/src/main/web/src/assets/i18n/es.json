@@ -1,0 +1,18 @@
+{
+  "app": "Recipeton",
+  "loginTitle": "Login",
+  "home": "Home",
+  "search": "Buscar",
+  "about": "Acerca de",
+  "recipeCollections": "Recipe collections",
+  "recipes": "Recetas",
+  "published": "Publicado",
+  "query": "Buscar",
+  "error_credentials": "Credenciales invalidas. Intente autenticarse de nuevo.",
+  "ingredients": "Ingredientes",
+  "instructions": "Instrucciones",
+  "ok": "Ok",
+  "cancel": "Cancelar",
+  "no": "No",
+  "yes": "Si"
+}

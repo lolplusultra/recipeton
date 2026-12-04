@@ -1,0 +1,14 @@
+[Unit]
+Description=Receipton TM5 USB gadget
+After=local-fs.target
+Before=recipeton.service
+ConditionPathExists=/home/recipeton/recipeton/tmdata/.published-image
+
+[Service]
+Type=oneshot
+ExecStart=/opt/recipeton/bin/gadget.sh start
+ExecStop=-/opt/recipeton/bin/gadget.sh stop
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

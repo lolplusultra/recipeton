@@ -1,0 +1,58 @@
+<div class="editor">
+  <p class="intro">Persönliche Fassung bearbeiten. Das importierte Original bleibt erhalten. Speichern veröffentlicht nichts auf dem TM5.</p>
+  <p *ngIf="loading" role="status">Rezept wird geladen …</p>
+  <p *ngIf="error" class="error" role="alert">{{ error }}</p>
+  <form *ngIf="draft" (submit)="$event.preventDefault()" (input)="invalidatePreview()" (change)="invalidatePreview()">
+    <fieldset [disabled]="busy">
+      <label>Titel<input name="title" [(ngModel)]="draft.name" required maxlength="250" /></label>
+      <label>Portionen / Ausbeute<input name="yield" [(ngModel)]="draft.recipeYield" maxlength="250" /></label>
+      <p *ngIf="draft.sourceChanged" class="warning">Die Importquelle wurde aktualisiert. Deine persönliche Fassung wurde nicht überschrieben; bitte mit dem Original vergleichen.</p>
+      <section *ngFor="let section of draft.sections; let si = index" class="section">
+        <div class="section-heading"><label>Abschnitt<input [name]="'section'+si" [(ngModel)]="section.name" maxlength="250" /></label>
+          <button type="button" (click)="move(draft.sections, si, -1)" [disabled]="si === 0" aria-label="Abschnitt nach oben">↑</button>
+          <button type="button" (click)="move(draft.sections, si, 1)" [disabled]="si === draft.sections.length-1" aria-label="Abschnitt nach unten">↓</button>
+          <button type="button" (click)="remove(draft.sections, si)" [disabled]="draft.sections.length === 1">Entfernen</button></div>
+        <h3>Zutaten</h3>
+        <div class="ingredient" *ngFor="let ingredient of section.ingredients; let ii = index">
+          <label>Menge<input [name]="'amount'+si+'-'+ii" [(ngModel)]="ingredient.amount" maxlength="80" /></label>
+          <label>Einheit<input [name]="'unit'+si+'-'+ii" [(ngModel)]="ingredient.unit" maxlength="80" placeholder="g, TL, Stück …" /></label>
+          <label>Zutat / Vorbereitung<input [name]="'ingredient'+si+'-'+ii" [(ngModel)]="ingredient.name" required maxlength="1000" /></label>
+          <button type="button" (click)="remove(section.ingredients, ii)" aria-label="Zutat entfernen">×</button>
+        </div>
+        <button type="button" (click)="section.ingredients.push({amount: '', unit: '', name: ''}); invalidatePreview()">+ Zutat</button>
+        <h3>Zubereitung</h3>
+        <article class="step" *ngFor="let step of section.steps; let ti = index">
+          <div class="step-heading"><strong>Schritt {{ ti+1 }}</strong><div>
+            <button type="button" (click)="move(section.steps, ti, -1)" [disabled]="ti === 0" aria-label="Schritt nach oben">↑</button>
+            <button type="button" (click)="move(section.steps, ti, 1)" [disabled]="ti === section.steps.length-1" aria-label="Schritt nach unten">↓</button>
+            <button type="button" (click)="remove(section.steps, ti)">Schritt entfernen</button></div></div>
+          <div class="part" *ngFor="let part of step.parts; let pi = index">
+            <label *ngIf="part.text != null">Anleitung<textarea [name]="'text'+si+'-'+ti+'-'+pi" [(ngModel)]="part.text" rows="3" maxlength="12000"></textarea></label>
+            <div class="machine" *ngIf="part.command">
+              <label>Minuten<input type="number" min="0" max="99" step="1" [name]="'min'+si+'-'+ti+'-'+pi" [ngModel]="minutes(part.command)" (ngModelChange)="setMinutes(part.command, $event)" required /></label>
+              <label>Sekunden<input type="number" min="0" max="59" step="0.5" [name]="'sec'+si+'-'+ti+'-'+pi" [ngModel]="seconds(part.command)" (ngModelChange)="setSeconds(part.command, $event)" required /></label>
+              <label>Temperatur<select aria-label="Temperatur" [name]="'temp'+si+'-'+ti+'-'+pi" [(ngModel)]="part.command.temperature"><option *ngFor="let temp of temperatures" [value]="temp">{{ temp === 'off' ? 'Heizung aus' : temp === 'Varoma' ? 'Varoma' : temp + ' °C' }}</option></select></label>
+              <label>Stufe<select aria-label="Stufe" [name]="'speed'+si+'-'+ti+'-'+pi" [(ngModel)]="part.command.speed"><option *ngFor="let speed of speeds" [ngValue]="speed">{{ speed === 0.3 ? 'Sanftrühren' : speed }}</option></select></label>
+              <label class="reverse"><input type="checkbox" [name]="'reverse'+si+'-'+ti+'-'+pi" [(ngModel)]="part.command.reverse" /> Linkslauf</label>
+            </div>
+            <p *ngIf="part.preserved" class="warning">{{ part.preserved }} — Originalangabe wird unverändert übernommen. Für eine Änderung entfernen und einen unterstützten Geräteschritt hinzufügen.</p>
+            <div class="part-actions"><button type="button" (click)="move(step.parts, pi, -1)" [disabled]="pi === 0" aria-label="Schrittinhalt nach oben">↑</button><button type="button" (click)="move(step.parts, pi, 1)" [disabled]="pi === step.parts.length-1" aria-label="Schrittinhalt nach unten">↓</button><button type="button" (click)="remove(step.parts, pi)" [disabled]="step.parts.length === 1">{{ part.command ? 'Geräteangabe' : 'Inhalt' }} entfernen</button></div>
+          </div>
+          <div class="actions"><button type="button" (click)="step.parts.push({text: ' '}); invalidatePreview()">+ Anleitungstext</button><button type="button" (click)="addCommand(step)">+ Geräteschritt</button></div>
+        </article>
+        <button type="button" (click)="section.steps.push({parts: [{text: ''}]}); invalidatePreview()">+ Zubereitungsschritt</button>
+      </section>
+      <button type="button" (click)="draft.sections.push({name: '', ingredients: [], steps: []}); invalidatePreview()">+ Abschnitt</button>
+    </fieldset>
+    <p class="warning">Mengen in der Zutatenliste und im Anleitungstext können voneinander abweichen. Beides vergleichen; keine automatische Skalierung oder Prüfung der Kochsicherheit.</p>
+    <section class="checked" *ngIf="checked" aria-live="polite">
+      <h3>Vorschau der persönlichen Fassung</h3><h4>{{ checked.preview.name }}</h4><p>{{ checked.preview.recipeYield }}</p>
+      <p *ngFor="let warning of checked.warnings" class="warning">{{ warning }}</p>
+      <section *ngFor="let section of checked.preview.recipeSections"><h4>{{ section.name }}</h4><ul><li *ngFor="let ingredient of section.ingredients">{{ ingredient }}</li></ul><ol><li *ngFor="let instruction of section.instructions">{{ instruction }}</li></ol></section>
+    </section>
+    <div class="actions bottom"><button type="button" (click)="cancel()" [disabled]="busy">Abbrechen</button><button type="button" (click)="preview()" [disabled]="busy">Änderungen prüfen</button><button type="button" class="primary" (click)="save()" [disabled]="!canSave">{{ busy ? 'Wird verarbeitet …' : 'Persönliche Fassung speichern' }}</button></div>
+    <p *ngIf="!checked">Vor dem Speichern bitte „Änderungen prüfen“ wählen.</p>
+    <div class="reset" *ngIf="draft.edited"><button type="button" (click)="confirmingReset = !confirmingReset" [disabled]="busy">Original wiederherstellen …</button><div *ngIf="confirmingReset"><p>Persönliche Änderungen zurücknehmen? Der vorherige Entwurf wird lokal gesichert. Der TM5 bleibt bis zur nächsten Veröffentlichung unverändert.</p><button type="button" (click)="reset()" [disabled]="busy">Ja, Original wiederherstellen</button></div></div>
+  </form>
+  <button *ngIf="!draft && !loading" type="button" (click)="cancel()">Zurück zum Rezept</button>
+</div>

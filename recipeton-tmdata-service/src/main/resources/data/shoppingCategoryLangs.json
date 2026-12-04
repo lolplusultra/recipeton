@@ -1,0 +1,302 @@
+[
+  {
+    "localeId": 1,
+    "shoppingCategoryId": 1,
+    "text": "légumes et herbes fraîches_EN"
+  },
+  {
+    "localeId": 1,
+    "shoppingCategoryId": 2,
+    "text": "produits laitiers_EN"
+  },
+  {
+    "localeId": 1,
+    "shoppingCategoryId": 3,
+    "text": "viandes_EN"
+  },
+  {
+    "localeId": 1,
+    "shoppingCategoryId": 5,
+    "text": "épices et condiments_EN"
+  },
+  {
+    "localeId": 1,
+    "shoppingCategoryId": 6,
+    "text": "ingrédients pour pain et pâtisserie_EN"
+  },
+  {
+    "localeId": 1,
+    "shoppingCategoryId": 7,
+    "text": "céréales et légumes secs_EN"
+  },
+  {
+    "localeId": 1,
+    "shoppingCategoryId": 8,
+    "text": "fruits"
+  },
+  {
+    "localeId": 1,
+    "shoppingCategoryId": 9,
+    "text": "drinks"
+  },
+  {
+    "localeId": 1,
+    "shoppingCategoryId": 10,
+    "text": "others"
+  },
+  {
+    "localeId": 1,
+    "shoppingCategoryId": 11,
+    "text": "huiles et graisses_EN"
+  },
+  {
+    "localeId": 1,
+    "shoppingCategoryId": 12,
+    "text": "confiseries, biscuits et amuse-gueules_EN"
+  },
+  {
+    "localeId": 1,
+    "shoppingCategoryId": 14,
+    "text": "fish and shellfish"
+  },
+  {
+    "localeId": 1,
+    "shoppingCategoryId": 15,
+    "text": "surgelés_EN"
+  },
+  {
+    "localeId": 1,
+    "shoppingCategoryId": 16,
+    "text": "conserves"
+  },
+  {
+    "localeId": 1,
+    "shoppingCategoryId": 17,
+    "text": "charcuterie_EN"
+  },
+  {
+    "localeId": 2,
+    "shoppingCategoryId": 1,
+    "text": "Gemüse & frische Kräuter"
+  },
+  {
+    "localeId": 2,
+    "shoppingCategoryId": 2,
+    "text": "Milchprodukte einschl. Butter"
+  },
+  {
+    "localeId": 2,
+    "shoppingCategoryId": 3,
+    "text": "Fleisch"
+  },
+  {
+    "localeId": 2,
+    "shoppingCategoryId": 5,
+    "text": "Gewürze & Würzmittel"
+  },
+  {
+    "localeId": 2,
+    "shoppingCategoryId": 6,
+    "text": "Backzutaten, Zucker, Nüsse & Kerne"
+  },
+  {
+    "localeId": 2,
+    "shoppingCategoryId": 7,
+    "text": "Getreide & getrocknete Hülsenfrüchte"
+  },
+  {
+    "localeId": 2,
+    "shoppingCategoryId": 8,
+    "text": "Obst"
+  },
+  {
+    "localeId": 2,
+    "shoppingCategoryId": 9,
+    "text": "Getränke, Flüssigkeiten & Alkoholika"
+  },
+  {
+    "localeId": 2,
+    "shoppingCategoryId": 10,
+    "text": "Sonstige"
+  },
+  {
+    "localeId": 2,
+    "shoppingCategoryId": 11,
+    "text": "Öle & Fette"
+  },
+  {
+    "localeId": 2,
+    "shoppingCategoryId": 12,
+    "text": "Süßwaren & Snacks"
+  },
+  {
+    "localeId": 2,
+    "shoppingCategoryId": 14,
+    "text": "Fisch & Meeresfrüchte"
+  },
+  {
+    "localeId": 2,
+    "shoppingCategoryId": 15,
+    "text": "Tiefkühl-Produkte"
+  },
+  {
+    "localeId": 2,
+    "shoppingCategoryId": 16,
+    "text": "Dauerkonserven"
+  },
+  {
+    "localeId": 2,
+    "shoppingCategoryId": 17,
+    "text": "Wurst, Aufschnitt"
+  },
+  {
+    "localeId": 3,
+    "shoppingCategoryId": 1,
+    "text": "légumes et herbes fraîches"
+  },
+  {
+    "localeId": 3,
+    "shoppingCategoryId": 2,
+    "text": "produits laitiers"
+  },
+  {
+    "localeId": 3,
+    "shoppingCategoryId": 3,
+    "text": "viandes"
+  },
+  {
+    "localeId": 3,
+    "shoppingCategoryId": 5,
+    "text": "épices et condiments"
+  },
+  {
+    "localeId": 3,
+    "shoppingCategoryId": 6,
+    "text": "ingrédients pour pain et pâtisserie"
+  },
+  {
+    "localeId": 3,
+    "shoppingCategoryId": 7,
+    "text": "céréales et légumes secs"
+  },
+  {
+    "localeId": 3,
+    "shoppingCategoryId": 8,
+    "text": "fruits"
+  },
+  {
+    "localeId": 3,
+    "shoppingCategoryId": 9,
+    "text": "boissons"
+  },
+  {
+    "localeId": 3,
+    "shoppingCategoryId": 10,
+    "text": "autres"
+  },
+  {
+    "localeId": 3,
+    "shoppingCategoryId": 11,
+    "text": "huiles et graisses"
+  },
+  {
+    "localeId": 3,
+    "shoppingCategoryId": 12,
+    "text": "confiseries, biscuits et amuse-gueules"
+  },
+  {
+    "localeId": 3,
+    "shoppingCategoryId": 14,
+    "text": "poissons et fruits de mer"
+  },
+  {
+    "localeId": 3,
+    "shoppingCategoryId": 15,
+    "text": "surgelés"
+  },
+  {
+    "localeId": 3,
+    "shoppingCategoryId": 16,
+    "text": "conserves"
+  },
+  {
+    "localeId": 3,
+    "shoppingCategoryId": 17,
+    "text": "charcuterie"
+  },
+  {
+    "localeId": 4,
+    "shoppingCategoryId": 1,
+    "text": "legumbres y hierbas"
+  },
+  {
+    "localeId": 4,
+    "shoppingCategoryId": 2,
+    "text": "lacteos"
+  },
+  {
+    "localeId": 4,
+    "shoppingCategoryId": 3,
+    "text": "carnes"
+  },
+  {
+    "localeId": 4,
+    "shoppingCategoryId": 5,
+    "text": "especias y condimentos"
+  },
+  {
+    "localeId": 4,
+    "shoppingCategoryId": 6,
+    "text": "pan y bolleria"
+  },
+  {
+    "localeId": 4,
+    "shoppingCategoryId": 7,
+    "text": "cereales y legumbres secas"
+  },
+  {
+    "localeId": 4,
+    "shoppingCategoryId": 8,
+    "text": "frutas"
+  },
+  {
+    "localeId": 4,
+    "shoppingCategoryId": 9,
+    "text": "bebidas"
+  },
+  {
+    "localeId": 4,
+    "shoppingCategoryId": 10,
+    "text": "otros"
+  },
+  {
+    "localeId": 4,
+    "shoppingCategoryId": 11,
+    "text": "huiles et graisses_ES"
+  },
+  {
+    "localeId": 4,
+    "shoppingCategoryId": 12,
+    "text": "confiteria"
+  },
+  {
+    "localeId": 4,
+    "shoppingCategoryId": 14,
+    "text": "pescado y marisco"
+  },
+  {
+    "localeId": 4,
+    "shoppingCategoryId": 15,
+    "text": "surgelés_ES"
+  },
+  {
+    "localeId": 4,
+    "shoppingCategoryId": 16,
+    "text": "conservas"
+  },
+  {
+    "localeId": 4,
+    "shoppingCategoryId": 17,
+    "text": "charcuteria"
+  }
+]

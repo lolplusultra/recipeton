@@ -1,0 +1,302 @@
+[
+  {
+    "localeId": 1,
+    "recipePriceId": 1,
+    "text": "low"
+  },
+  {
+    "localeId": 1,
+    "recipePriceId": 2,
+    "text": "medium"
+  },
+  {
+    "localeId": 1,
+    "recipePriceId": 3,
+    "text": "high"
+  },
+  {
+    "localeId": 1,
+    "recipePriceId": 4,
+    "text": "no information"
+  },
+  {
+    "localeId": 2,
+    "recipePriceId": 1,
+    "text": "preiswert"
+  },
+  {
+    "localeId": 2,
+    "recipePriceId": 2,
+    "text": "durchschnittlich"
+  },
+  {
+    "localeId": 2,
+    "recipePriceId": 3,
+    "text": "teuer"
+  },
+  {
+    "localeId": 2,
+    "recipePriceId": 4,
+    "text": "keine Information"
+  },
+  {
+    "localeId": 3,
+    "recipePriceId": 1,
+    "text": "Bon marché"
+  },
+  {
+    "localeId": 3,
+    "recipePriceId": 2,
+    "text": "Assez cher"
+  },
+  {
+    "localeId": 3,
+    "recipePriceId": 3,
+    "text": "Très cher"
+  },
+  {
+    "localeId": 3,
+    "recipePriceId": 4,
+    "text": "Non renseigné"
+  },
+  {
+    "localeId": 4,
+    "recipePriceId": 1,
+    "text": "bajo"
+  },
+  {
+    "localeId": 4,
+    "recipePriceId": 2,
+    "text": "medio"
+  },
+  {
+    "localeId": 4,
+    "recipePriceId": 3,
+    "text": "alto"
+  },
+  {
+    "localeId": 4,
+    "recipePriceId": 4,
+    "text": "sin información"
+  },
+  {
+    "localeId": 5,
+    "recipePriceId": 1,
+    "text": "basso"
+  },
+  {
+    "localeId": 5,
+    "recipePriceId": 2,
+    "text": "medio"
+  },
+  {
+    "localeId": 5,
+    "recipePriceId": 3,
+    "text": "elevato"
+  },
+  {
+    "localeId": 5,
+    "recipePriceId": 4,
+    "text": "nessun valore"
+  },
+  {
+    "localeId": 6,
+    "recipePriceId": 1,
+    "text": "Baixo"
+  },
+  {
+    "localeId": 6,
+    "recipePriceId": 2,
+    "text": "Médio"
+  },
+  {
+    "localeId": 6,
+    "recipePriceId": 3,
+    "text": "Alto"
+  },
+  {
+    "localeId": 6,
+    "recipePriceId": 4,
+    "text": "Sem informação"
+  },
+  {
+    "localeId": 7,
+    "recipePriceId": 1,
+    "text": "niski"
+  },
+  {
+    "localeId": 7,
+    "recipePriceId": 2,
+    "text": "średni"
+  },
+  {
+    "localeId": 7,
+    "recipePriceId": 3,
+    "text": "wysoki"
+  },
+  {
+    "localeId": 7,
+    "recipePriceId": 4,
+    "text": "brak informacji"
+  },
+  {
+    "localeId": 8,
+    "recipePriceId": 1,
+    "text": "Bajo"
+  },
+  {
+    "localeId": 8,
+    "recipePriceId": 2,
+    "text": "Medio"
+  },
+  {
+    "localeId": 8,
+    "recipePriceId": 3,
+    "text": "Alto"
+  },
+  {
+    "localeId": 8,
+    "recipePriceId": 4,
+    "text": "N/A"
+  },
+  {
+    "localeId": 9,
+    "recipePriceId": 1,
+    "text": "低"
+  },
+  {
+    "localeId": 9,
+    "recipePriceId": 2,
+    "text": "中"
+  },
+  {
+    "localeId": 9,
+    "recipePriceId": 3,
+    "text": "高"
+  },
+  {
+    "localeId": 9,
+    "recipePriceId": 4,
+    "text": "無資訊"
+  },
+  {
+    "localeId": 10,
+    "recipePriceId": 1,
+    "text": "低"
+  },
+  {
+    "localeId": 10,
+    "recipePriceId": 2,
+    "text": "中"
+  },
+  {
+    "localeId": 10,
+    "recipePriceId": 3,
+    "text": "高"
+  },
+  {
+    "localeId": 10,
+    "recipePriceId": 4,
+    "text": "无资讯"
+  },
+  {
+    "localeId": 12,
+    "recipePriceId": 1,
+    "text": "nízká"
+  },
+  {
+    "localeId": 12,
+    "recipePriceId": 2,
+    "text": "střední"
+  },
+  {
+    "localeId": 12,
+    "recipePriceId": 3,
+    "text": "vysoká"
+  },
+  {
+    "localeId": 12,
+    "recipePriceId": 4,
+    "text": "no information"
+  },
+  {
+    "localeId": 13,
+    "recipePriceId": 1,
+    "text": "low"
+  },
+  {
+    "localeId": 13,
+    "recipePriceId": 2,
+    "text": "medium"
+  },
+  {
+    "localeId": 13,
+    "recipePriceId": 3,
+    "text": "high"
+  },
+  {
+    "localeId": 13,
+    "recipePriceId": 4,
+    "text": "no information"
+  },
+  {
+    "localeId": 14,
+    "recipePriceId": 1,
+    "text": "χαμηλός"
+  },
+  {
+    "localeId": 14,
+    "recipePriceId": 2,
+    "text": "μέσο"
+  },
+  {
+    "localeId": 14,
+    "recipePriceId": 3,
+    "text": "Υψηλός"
+  },
+  {
+    "localeId": 14,
+    "recipePriceId": 4,
+    "text": "δεν υπάρχουν στοιχεία"
+  },
+  {
+    "localeId": 15,
+    "recipePriceId": 1,
+    "text": "laag"
+  },
+  {
+    "localeId": 15,
+    "recipePriceId": 2,
+    "text": "midden"
+  },
+  {
+    "localeId": 15,
+    "recipePriceId": 3,
+    "text": "Hoog"
+  },
+  {
+    "localeId": 15,
+    "recipePriceId": 4,
+    "text": "geen informatie"
+  },
+  {
+    "localeId": 16,
+    "recipePriceId": 1,
+    "text": "low"
+  },
+  {
+    "localeId": 16,
+    "recipePriceId": 2,
+    "text": "medium"
+  },
+  {
+    "localeId": 16,
+    "recipePriceId": 3,
+    "text": "high"
+  },
+  {
+    "localeId": 16,
+    "recipePriceId": 4,
+    "text": "no information"
+  }
+]

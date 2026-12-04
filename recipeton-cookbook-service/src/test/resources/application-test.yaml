@@ -1,0 +1,10 @@
+recipeton:
+  rootPath: ${test.root.path}
+  server:
+    security:
+      password: synthetic-test-only
+
+logging:
+  level:
+    root: warn
+    com.recipeton: info
