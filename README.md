@@ -295,6 +295,11 @@ must be configured separately. Do not expose this legacy app through a public
 Cloudflare Tunnel merely to enable PWA installation. Cloudflare Origin CA
 certificates alone are not browser-trusted certificates for direct LAN access.
 
+For HTTPS **directly on the Recipeton Pi**, including scoped Cloudflare DNS
+validation, Pi-hole/router DNS, automated renewal and Android installation, see
+the [LAN-only HTTPS setup guide](docs/local-https.md). It does not require another
+server or a public tunnel.
+
 A local DNS server such as Pi-hole can map your chosen hostname to the private
 address of that reverse proxy. Keep router DNS-rebinding protection enabled;
 if queries pass through a router which filters private-address answers, add only
