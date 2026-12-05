@@ -22,11 +22,11 @@
 import { TestBed, waitForAsync } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { Title } from '@angular/platform-browser';
-import { SwUpdate } from '@angular/service-worker';
 import { StorageMap } from '@ngx-pwa/local-storage';
 import { TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { AppComponent } from './app.component';
+import { PwaService } from './services/pwa.service';
 
 describe('AppComponent', () => {
   let title: any;
@@ -41,7 +41,7 @@ describe('AppComponent', () => {
         { provide: Title, useValue: title },
         { provide: TranslateService, useValue: translate },
         { provide: StorageMap, useValue: { get: () => of(undefined) } },
-        { provide: SwUpdate, useValue: { isEnabled: false } },
+        { provide: PwaService, useValue: {} },
       ],
     }).compileComponents();
   }));

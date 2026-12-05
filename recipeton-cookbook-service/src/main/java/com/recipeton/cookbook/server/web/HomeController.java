@@ -24,9 +24,22 @@ package com.recipeton.cookbook.server.web;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 
 @Controller
 public class HomeController {
+
+    @GetMapping("/manifest.webmanifest")
+    public ResponseEntity<Resource> manifest() {
+        // The legacy servlet MIME table otherwise serves .webmanifest as octet-stream.
+        return ResponseEntity.ok().cacheControl(CacheControl.noCache())
+                .contentType(MediaType.parseMediaType("application/manifest+json"))
+                .body(new ClassPathResource("public/manifest.webmanifest"));
+    }
 
     @GetMapping({"/", "/app", "/app/**", "/recipeton", "/recipeton/**"})
     public String doDisplayApp() {

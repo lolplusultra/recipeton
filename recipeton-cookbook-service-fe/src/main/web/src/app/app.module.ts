@@ -67,6 +67,7 @@ import { RecipesComponent } from './components/recipes/recipes.component';
 import { LibraryComponent } from './components/library/library.component';
 import { RecipeEditorComponent } from './components/library/recipe-editor.component';
 import { LocalIconComponent } from './components/library/local-icon.component';
+import { PwaInstallComponent } from './components/library/pwa-install.component';
 import { UserService } from './services/user.service';
 import { CookbookService } from './services/cookbook.service';
 import { LazyImgDirective } from './shared/LazyImgDirective';
@@ -104,6 +105,7 @@ export class XhrInterceptor implements HttpInterceptor {
     LibraryComponent,
     RecipeEditorComponent,
     LocalIconComponent,
+    PwaInstallComponent,
 
     Error404Component,
 
@@ -143,7 +145,8 @@ export class XhrInterceptor implements HttpInterceptor {
     TableVirtualScrollModule,
 
     ServiceWorkerModule.register('ngsw-worker.js', {
-      enabled: environment.production,
+      enabled: environment.production && window.isSecureContext && 'serviceWorker' in navigator,
+      registrationStrategy: 'registerImmediately',
     }),
     ReactiveFormsModule,
     IconModule,

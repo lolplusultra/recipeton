@@ -275,6 +275,45 @@ old cookbook in place and retains logs in `selection-jobs`. Check wiring,
 firmware and logs instead of repeatedly restarting. System logs:
 `sudo journalctl -u recipeton.service -n 100 --no-pager`.
 
+## Install as an app (PWA)
+
+Recipeton includes an installable manifest and an application-shell service worker
+in **production builds**. In Brave, use **App installieren** when offered, or the
+browser's installation menu. On Android this may be labelled **Zum Startbildschirm
+hinzufügen**. An installed app opens in its own window; it is not a native APK.
+
+The address must be a **secure origin**: HTTPS with a certificate trusted by the
+device, or HTTP on `localhost`/`127.0.0.1`. Plain HTTP to a Pi's LAN IP does not
+qualify, and clicking past a certificate warning is not a solution. On an Android
+tablet, localhost means the tablet, not the Pi. Use the same HTTPS hostname when
+installing and subsequently opening the app.
+
+For Wi-Fi-only tablet use, put a trusted HTTPS reverse proxy in front of the Pi.
+A certificate obtained through DNS validation can be used without opening inbound
+internet ports. The public installer remains localhost/SSH-only; HTTPS and DNS
+must be configured separately. Do not expose this legacy app through a public
+Cloudflare Tunnel merely to enable PWA installation. Cloudflare Origin CA
+certificates alone are not browser-trusted certificates for direct LAN access.
+
+A local DNS server such as Pi-hole can map your chosen hostname to the private
+address of that reverse proxy. Keep router DNS-rebinding protection enabled;
+if queries pass through a router which filters private-address answers, add only
+that exact hostname as an exception. Android Private DNS or browser Secure DNS
+may bypass local DNS, so check which resolver the tablet actually uses. DNS-01
+certificate renewal still needs access to public DNS, but no public application
+route or inbound internet port is needed.
+
+Only static application files are cached by the service worker: **no recipe API,
+login/session responses, edits or publication requests**. The Pi must remain
+reachable; installation does not download the full recipe library for offline use.
+Writes are never queued for background replay. Ready updates are announced without
+automatically reloading an editor or interrupting a cookbook update. Finish your
+edits and wait for any publication to complete before reloading the app window.
+
+Official guidance: [Brave installation](https://support.brave.app/hc/en-us/articles/39077114659597-How-do-I-install-and-use-Web-Apps-in-Brave),
+[Angular secure-origin requirements](https://angular.dev/ecosystem/service-workers),
+[DNS certificate validation](https://letsencrypt.org/docs/challenge-types/#dns-01-challenge).
+
 ## Backups, security and limitations
 
 Privately back up `~/recipeton`, including `.selection.json`, `.recipe-edits`,

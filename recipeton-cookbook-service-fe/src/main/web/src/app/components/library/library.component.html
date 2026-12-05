@@ -48,7 +48,10 @@
   <main>
     <header class="page-header">
       <div><h1>{{ title }}</h1><p>{{ description }}</p></div>
-      <button class="icon-button" (click)="refresh()" aria-label="Ansicht neu laden" title="Ansicht neu laden"><app-local-icon name="refresh"></app-local-icon></button>
+      <div class="page-actions">
+        <app-pwa-install></app-pwa-install>
+        <button class="icon-button" (click)="refresh()" aria-label="Ansicht neu laden" title="Ansicht neu laden"><app-local-icon name="refresh"></app-local-icon></button>
+      </div>
     </header>
     <div class="message error" *ngIf="error" role="alert"><app-local-icon name="error_outline"></app-local-icon><span>{{ error }}</span><button (click)="error = ''" aria-label="Fehlermeldung schließen">×</button></div>
     <div class="message notice" *ngIf="notice" role="status"><app-local-icon name="check_circle_outline"></app-local-icon><span>{{ notice }}</span><button (click)="notice = ''" aria-label="Hinweis schließen">×</button></div>

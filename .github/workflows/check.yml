@@ -22,4 +22,4 @@ jobs:
       - run: python script/check_public_app.py
       - name: GUI tests
         working-directory: recipeton-cookbook-service-fe/src/main/web
-        run: ../../../target/node/node node_modules/@angular/cli/bin/ng.js test --watch=false --browsers=ChromeHeadless --include=src/app/components/library/*.spec.ts
+        run: ../../../target/node/node node_modules/@angular/cli/bin/ng.js test --watch=false --browsers=ChromeHeadless --include=src/app/components/library/*.spec.ts --include=src/app/services/pwa.service.spec.ts --include=src/app/app.component.spec.ts

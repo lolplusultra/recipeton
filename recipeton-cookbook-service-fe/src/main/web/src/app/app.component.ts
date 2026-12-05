@@ -21,10 +21,10 @@
  */
 import { Component, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import { SwUpdate } from '@angular/service-worker';
 import { StorageMap } from '@ngx-pwa/local-storage';
 import { TranslateService } from '@ngx-translate/core';
 import { AppConfig } from './app.config';
+import { PwaService } from './services/pwa.service';
 
 declare const require;
 
@@ -41,7 +41,7 @@ export class AppComponent implements OnInit {
     public title: Title,
     private translateService: TranslateService,
     private storage: StorageMap,
-    private swUpdate: SwUpdate
+    public pwa: PwaService
   ) {
     this.isOnline = navigator.onLine;
     storage.get('language').subscribe((l) => {
@@ -70,13 +70,8 @@ export class AppComponent implements OnInit {
     );
     this.title.setTitle(this.translateService.instant('app'));
 
-    if (this.swUpdate.isEnabled) {
-      this.swUpdate.available.subscribe(() => {
-        if (confirm('New version available. Load New Version?')) {
-          window.location.reload();
-        }
-      });
-    }
+    // PWA updates are announced without interrupting an editor or cookbook job.
+    // Never activate a worker/reload the window automatically.
   }
 
   private onLanguageRetrieved(language: string) {
