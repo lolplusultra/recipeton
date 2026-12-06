@@ -5,6 +5,10 @@ favorites/lists, and explicitly publish your selection to an older TM5 through
 a Raspberry Pi Zero USB gadget. The interface is currently German. No AI,
 Cookidoo login, account downloader or catalogue crawler is included.
 
+This is the main development repository. Shared GUI, Rezeptwelt, conversion and
+TM5 integration work belongs here; see [Contributing](CONTRIBUTING.md) for the
+development workflow and the boundary around private extensions.
+
 **Experimental, not a safety-certified product or internet-facing service.**
 Review every recipe before selecting it: quantities, model, accessories, speed,
 time, temperature and reverse rotation. Format checks do not prove cooking safety.
@@ -260,12 +264,20 @@ with home `/home/recipeton`, and a Zero-family board. Keep the puck **disconnect
    the ingredient list and instruction text do **not** automatically scale
    together. Re-imports do not overwrite personal edits.
 4. Stars mark **Favoriten**; lists organize recipes. Add recipes to **Aktuelles**
-   to prepare a selection. These actions do not publish anything.
+   for your regular selection. **Bald kochen** adds a recipe to **Meine Woche**,
+   independently of favorites and Aktuelles. Click it again to remove it from the
+   weekly plan. These actions do not publish anything, and the week is not cleared
+   automatically after an update.
 5. With the TM5 idle, choose **TM5 aktualisieren** to build, audit and explicitly
-   publish one read-only USB cookbook. The first conversion on a Zero can be
+   publish one read-only USB cookbook combining **Aktuelles + Meine Woche**,
+   without duplicates. Weekly recipes get a leading **`- `** in the TM5 copy so
+   they sort before ordinary numbered/alphabetical titles. An underscore would be
+   ignored by the converter's TM5 sort-key mapping. Original names and personal
+   drafts remain unchanged. The first conversion on a Zero can be
    slow; later builds reuse unchanged converted recipes. Do not power-cycle the
    Pi during an update. **Auf dem TM5** shows the last published selection.
-6. To remove a recipe from the device, remove it from **Aktuelles**, then update
+6. To remove a recipe from the device, remove it from **both Aktuelles and Meine
+   Woche**, then update
    again. Its source stays in the library. Edits also need an explicit update
    before they appear on the device.
 
@@ -318,6 +330,79 @@ edits and wait for any publication to complete before reloading the app window.
 Official guidance: [Brave installation](https://support.brave.app/hc/en-us/articles/39077114659597-How-do-I-install-and-use-Web-Apps-in-Brave),
 [Angular secure-origin requirements](https://angular.dev/ecosystem/service-workers),
 [DNS certificate validation](https://letsencrypt.org/docs/challenge-types/#dns-01-challenge).
+
+## Faster cookbook updates
+
+Unchanged recipes reuse their compiled database rows and pictures. Adding or
+removing the weekly `- ` marker changes only display metadata in a new selection:
+it does not launch Java, reparse ingredients or alter cooking settings. Small
+prepared selections can also serve as the base for other weekly/subset choices.
+Exact selections reuse a finished image. New or genuinely edited recipes still
+need the legacy converter; its startup is expensive on a Zero.
+
+An unprepared recipe must be converted once **before** it is needed. The optional
+idle worker checks local library files and personal drafts, prepares missing
+recipes in an isolated working area and commits them to the same shared cache:
+
+```sh
+sudo systemctl enable --now recipeton-preconvert.timer
+# Or one bounded pass, without installing a running agent:
+python3 /opt/recipeton/tools/preconvert_background.py \
+  --data-root /home/recipeton/recipeton/tmdata
+```
+
+The timer checks at boot and ten minutes after the previous run. It runs with
+low CPU/I/O priority, yields to a user-started update, and never publishes, changes
+lists or touches USB. It does not retain the foreground cache lock while Java
+runs. Results are committed only after the independent source/settings/SQLite
+checks, and never overwrite a foreground cache change. Unsupported recipes are
+reported rather than silently altered. Status and retained failure logs are in
+`~/recipeton/background-preconversion/`. Disable with
+`sudo systemctl disable --now recipeton-preconvert.timer recipeton-preconvert.service`.
+
+The first preparation of a large library can take a long time. A recipe added or
+edited immediately before publication can still miss the cache; a background
+worker cannot eliminate that first conversion. Cached additions/removals do not
+need Java. Completed-image reuse also requires the matching converter version.
+Private inputs and any prerequisite media remain the owner's responsibility.
+
+The pool has native SQLite lookup indexes that are omitted from the TM5 image.
+Selections resolve recipe UIDs once, then use integer foreign-key lookups rather
+than repeated scans. In an isolated Zero W test with a 14,786-recipe prepared
+library, adding one cached recipe to a 62-recipe selection and building its new
+image took about 37 seconds; repeating that selection took about one second.
+These are measurements, not guarantees, and exclude USB switching and the TM5's
+own refresh time. No recipe collection or private media is included here.
+Only the current and previous compiled generation of the same converter are
+kept; older generated copies are retired by rename, then cleaned by the idle
+worker outside the live cache lock. Original sources and published books are
+never removed.
+
+You can optionally prebuild likely next choices while the Pi is idle:
+
+```sh
+python3 /opt/recipeton/tools/prewarm_selection.py \
+  --data-root /home/recipeton/recipeton/tmdata --max-variants 64
+```
+
+This uses the last published source snapshot to prepare individual weekly toggles
+and removals. It never publishes, changes lists or starts Java, and yields to a
+user-started cookbook update. It stops if the saved plan changes or free space
+drops below 2 GiB. Run it again after publishing a different selection; no AI or
+account access is involved. Prepared images are optional, not separate books to
+manage in the GUI.
+
+The image cache keeps up to 128 recent/prewarmed variants by default and evicts
+disposable cache entries when space is low, keeping a 1 GiB reserve. Override the
+count with `RECIPETON_SELECTION_CACHE_LIMIT` (8–512). Source recipes, saved lists
+and the active cookbook are not evicted. Prewarming is opt-in, not an installed
+background service. The optional recipe-preparation timer above is separate.
+
+For reproducible measurements, `script/benchmark_cached_selection.py` builds
+baseline, weekly, repeated and subset selections in a **new isolated directory**.
+It fails rather than starting Java and never publishes to USB. Use its `--help`
+for source-cache, converter and optional real-image-builder arguments. Actual
+times depend on cache coverage, SD card, recipe count and other Pi activity.
 
 ## Backups, security and limitations
 

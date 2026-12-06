@@ -22,11 +22,12 @@ import searchOff from '@iconify-icons/mdi/magnify-remove-outline';
 import star from '@iconify-icons/mdi/star';
 import starOutline from '@iconify-icons/mdi/star-outline';
 import list from '@iconify-icons/mdi/format-list-bulleted';
+import calendar from '@iconify-icons/mdi/calendar-week';
 
 const icons = { restaurant, menu_book: book, bookmark_border: bookmarkOutline, bookmark,
   kitchen: fridge, sync, hourglass_empty: hourglass, check_circle_outline: checkCircle,
   lock_outline: lock, refresh, error_outline: alert, close, edit: pencil, search, image_not_supported: imageOff,
-  check, info_outline: info, remove: minus, add: plus, search_off: searchOff, star, star_outline: starOutline, list };
+  check, info_outline: info, remove: minus, add: plus, search_off: searchOff, star, star_outline: starOutline, list, calendar };
 
 /** Bundled SVGs: the main workflow makes no Google Fonts/internet requests. */
 @Component({

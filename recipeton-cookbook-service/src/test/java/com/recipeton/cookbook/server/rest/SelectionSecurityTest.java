@@ -59,6 +59,21 @@ class SelectionSecurityTest {
         verify(selection).select("r1", true);
     }
 
+    @Test void weeklyPlanningRequiresUserRoleCsrfAndExplicitBoolean() throws Exception {
+        String path = "/api/selection/week/r1";
+        mvc.perform(put(path).with(csrf()).contentType("application/json").content("{\"selected\":true}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(put(path).with(user("test-admin").roles("USER")).contentType("application/json").content("{\"selected\":true}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(put(path).with(user("test-admin").roles("OTHER")).with(csrf()).contentType("application/json").content("{\"selected\":true}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(put(path).with(user("test-admin").roles("USER")).with(csrf()).contentType("application/json").content("{}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put(path).with(user("test-admin").roles("USER")).with(csrf()).contentType("application/json").content("{\"selected\":true}"))
+                .andExpect(status().isOk());
+        verify(selection).week("r1", true);
+    }
+
     @Test void importAndFavoritesRequireUserAndCsrf() throws Exception {
         mvc.perform(post("/api/import/rezeptwelt").with(csrf()).contentType("application/json").content("{\"url\":\"https://www.rezeptwelt.de/test\"}"))
                 .andExpect(status().isUnauthorized());

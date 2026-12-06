@@ -21,7 +21,7 @@ describe('LibraryComponent rendered recipe sections', () => {
             buildAvailable: true, securityEnabled: false, job: { running: false, status: 'idle' } }),
           library: () => of({ items: [], total: 0, page: 0 }),
         } },
-        { provide: CookbookService, useValue: { getImageUrl: () => '' } },
+        { provide: CookbookService, useValue: { getImageUrl: () => '', getThumbnailUrl: () => '' } },
       ],
     }).compileComponents();
   }));
@@ -47,6 +47,65 @@ describe('LibraryComponent rendered recipe sections', () => {
     expect(fixture.nativeElement.querySelector('#recipe-url').value).toBe('https://www.rezeptwelt.de/test');
     fixture.destroy();
   }));
+
+  it('renders icon-only weekly controls and consistent add wording', () => {
+    const fixture = render([]);
+    const component = fixture.componentInstance;
+    component.items = [{ ...component.preview }];
+    fixture.detectChanges();
+    const card = fixture.nativeElement.querySelector('.recipe-card');
+    const calendar = card.querySelector('.calendar-button');
+    expect(calendar.textContent.trim()).toBe('+');
+    expect(calendar.querySelector('app-local-icon').getAttribute('name')).toBe('calendar');
+    expect(calendar.getAttribute('aria-label')).toBe('Bald kochen: Test');
+    expect(calendar.getAttribute('aria-pressed')).toBe('false');
+    expect(card.querySelector('.card-actions .week-button')).toBeNull();
+    const footer = fixture.nativeElement.querySelector('.preview-actions');
+    expect(footer.querySelector('.week-button').textContent.trim()).toBe('+');
+    expect(calendar.querySelector('.calendar-action-icon').getAttribute('aria-hidden')).toBe('true');
+    expect(footer.querySelector('.week-button').getAttribute('aria-label')).toBe('Bald kochen');
+    expect(footer.querySelector('.preview-selection-button').textContent.trim()).toBe('Hinzufügen');
+    expect(card.querySelector('.selection-button').textContent.trim()).toBe('Hinzufügen');
+    component.state.weekIds = ['fixture'];
+    component.state.selectedIds = ['fixture'];
+    component.preview.selected = true;
+    fixture.detectChanges();
+    expect(calendar.classList.contains('marked')).toBeTrue();
+    expect(calendar.getAttribute('aria-pressed')).toBe('true');
+    expect(calendar.getAttribute('aria-label')).toBe('Aus Meine Woche entfernen: Test');
+    expect(calendar.querySelector('.calendar-action-sign').textContent).toBe('−');
+    expect(footer.querySelector('.week-button').getAttribute('aria-label')).toBe('Aus Woche entfernen');
+    expect(footer.querySelector('.week-button .calendar-action-sign').textContent).toBe('−');
+    expect(footer.querySelector('.preview-selection-button').textContent.trim()).toBe('Entfernen');
+    component.state.weekIds = [];
+    fixture.detectChanges();
+    expect(calendar.querySelector('.calendar-action-sign').textContent).toBe('+');
+    expect(footer.querySelector('.week-button .calendar-action-sign').textContent).toBe('+');
+    fixture.destroy();
+  });
+
+  it('disables weekly icons while saving and on unsupported recipes', () => {
+    const fixture = render([]);
+    const component = fixture.componentInstance;
+    component.items = [{ ...component.preview, selectable: false }];
+    component.preview.selectable = false;
+    fixture.detectChanges();
+    const card = fixture.nativeElement.querySelector('.calendar-button');
+    const dialog = fixture.nativeElement.querySelector('.preview-actions .week-button');
+    expect(card.disabled).toBeTrue();
+    expect(dialog.disabled).toBeTrue();
+    component.state.weekIds = ['fixture'];
+    fixture.detectChanges();
+    expect(card.disabled).toBeFalse();
+    expect(dialog.disabled).toBeFalse();
+    component.savingWeek.add('fixture');
+    fixture.detectChanges();
+    expect(card.disabled).toBeTrue();
+    expect(dialog.disabled).toBeTrue();
+    expect(card.getAttribute('aria-busy')).toBe('true');
+    expect(dialog.getAttribute('aria-busy')).toBe('true');
+    fixture.destroy();
+  });
 
   it('does not render empty preparation blocks for ingredient-only groups', () => {
     const fixture = render([{ name: 'Sauce', ingredients: ['10 g Salz'], instructions: [] }]);

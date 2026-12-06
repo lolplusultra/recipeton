@@ -79,6 +79,14 @@ def main():
                 assert request('/api/selection/recipes/synthetic', 'PUT', dict(selected=True), csrf=False)[0] == 403
                 # Deliberately omit Authorization: the browser login's session must work.
                 assert request('/api/selection/recipes/synthetic', 'PUT', dict(selected=True))[0] == 200
+                assert request('/api/selection/week/synthetic', 'PUT', dict(selected=True), csrf=False)[0] == 403
+                weekly = request('/api/selection/week/synthetic', 'PUT', dict(selected=True))
+                assert weekly[0] == 200 and weekly[1]['weekIds'] == ['synthetic']
+                assert weekly[1]['selectedIds'] == ['synthetic'] and weekly[1]['publishIds'] == ['synthetic']
+                assert request('/api/library?view=week')[1]['items'][0]['weekly']
+                assert request('/api/selection/recipes/synthetic', 'PUT', dict(selected=False))[1]['publishIds'] == ['synthetic']
+                assert request('/api/selection/week/synthetic', 'PUT', dict(selected=False))[1]['publishIds'] == []
+                assert request('/api/selection/recipes/synthetic', 'PUT', dict(selected=True))[0] == 200
                 assert request('/actuator/env')[0] in (401, 403, 404)
                 check_pwa_assets(client, base)
                 path = '/api/selection/recipes/synthetic/editor'
@@ -120,8 +128,60 @@ def browser_check(base, password, channel, executable=None):
         editor.get_by_label('Titel', exact=True).fill('Browser Wassertest')
         editor.get_by_role('button', name='Änderungen prüfen', exact=True).click()
         editor.get_by_role('button', name='Persönliche Fassung speichern', exact=True).click()
-        expect(page.get_by_role('heading', name='Browser Wassertest', exact=True)).to_be_visible()
+        expect(editor).to_have_count(0)
+        dialog = page.locator('.preview-dialog')
+        expect(dialog.get_by_role('heading', name='Browser Wassertest', exact=True)).to_be_visible()
+        expect(dialog.get_by_role('button', name='Aus Aktuelles entfernen', exact=True)).to_have_text('Entfernen')
+        dialog.get_by_role('button', name='Aus Aktuelles entfernen', exact=True).click()
+        expect(dialog.get_by_role('button', name='Zu Aktuelles hinzufügen', exact=True)).to_have_text('Hinzufügen')
+        expect(dialog.locator('.preview-selection-button app-local-icon svg')).to_be_visible()
+        dialog.get_by_role('button', name='Zu Aktuelles hinzufügen', exact=True).click()
+        expect(dialog.get_by_role('button', name='Aus Aktuelles entfernen', exact=True)).to_be_visible()
+        expect(dialog.get_by_role('button', name='Bald kochen', exact=True)).to_have_text('+')
+        expect(dialog.locator('.week-button app-local-icon svg')).to_be_visible()
+        dialog.get_by_role('button', name='Bald kochen', exact=True).click()
+        expect(dialog.get_by_role('button', name='Aus Woche entfernen', exact=True)).to_be_visible()
+        expect(dialog.get_by_role('button', name='Aus Woche entfernen', exact=True)).to_have_attribute('aria-pressed', 'true')
+        expect(dialog.locator('.week-button .calendar-action-sign')).to_have_text('−')
+        dialog.get_by_role('button', name='Aus Woche entfernen', exact=True).click()
+        expect(dialog.get_by_role('button', name='Bald kochen', exact=True)).to_be_visible()
+        expect(dialog.locator('.week-button .calendar-action-sign')).to_have_text('+')
         page.get_by_role('button', name='Rezept schließen', exact=True).click()
+        expect(page.locator('.preview-dialog')).to_have_count(0)
+        calendar = page.get_by_role('button', name='Bald kochen: Browser Wassertest', exact=True)
+        expect(calendar).to_have_class('calendar-button')
+        expect(calendar).to_have_text('+')
+        assert calendar.evaluate("el => getComputedStyle(el).borderRadius") == '50%'
+        page.get_by_role('button', name='Bald kochen: Browser Wassertest', exact=True).click()
+        page.get_by_role('button', name='Meine Woche 1', exact=True).click()
+        expect(page.get_by_role('heading', name='Meine Woche', exact=True)).to_be_visible()
+        screenshots = Path(__file__).resolve().parents[1] / '.local/week-ui-checks'
+        screenshots.mkdir(parents=True, exist_ok=True)
+        for width, height, name in [(1280, 900, 'desktop.png'), (390, 844, 'mobile.png')]:
+            page.set_viewport_size(dict(width=width, height=height))
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Weekly view overflows'
+            card = page.locator('.recipe-card').first
+            week_button = card.locator('.calendar-button')
+            favorite_button = card.locator('.favorite-button')
+            expect(week_button).to_have_attribute('aria-pressed', 'true')
+            expect(week_button.locator('.calendar-action-sign')).to_have_text('−')
+            assert week_button.evaluate("el => getComputedStyle(el).borderRadius") == '50%'
+            week_box, favorite_box = week_button.bounding_box(), favorite_button.bounding_box()
+            assert week_box['width'] == favorite_box['width'] and week_box['height'] == favorite_box['height']
+            assert week_box['y'] == favorite_box['y']
+            assert week_box['x'] + week_box['width'] < favorite_box['x'], 'Calendar overlaps favorite'
+            assert card.locator('.card-actions .week-button').count() == 0
+            page.screenshot(path=str(screenshots / name), full_page=True)
+            card.locator('.image-button').click()
+            modal_week = page.locator('.preview-dialog .week-button')
+            expect(modal_week).to_be_visible()
+            expect(modal_week.locator('.calendar-action-sign')).to_have_text('−')
+            assert modal_week.bounding_box()['width'] == 44, 'Calendar footer button must stay compact on mobile'
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Recipe dialog overflows'
+            page.screenshot(path=str(screenshots / ('recipe-' + name)), full_page=True)
+            page.get_by_role('button', name='Rezept schließen', exact=True).click()
+        page.get_by_role('button', name='Aus Meine Woche entfernen: Browser Wassertest', exact=True).click()
+        expect(page.get_by_role('heading', name='Was möchtest du bald kochen?', exact=True)).to_be_visible()
         browser.close()
 
 

@@ -31,6 +31,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
   savingIds = new Set<string>();
   starting = false;
   savingFavorites = new Set<string>();
+  savingWeek = new Set<string>();
   confirmingFavorites = false;
   replacingFavorites = false;
   listId = '';
@@ -55,7 +56,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     const stored = sessionStorage.getItem('tm5-view');
-    if (['library', 'favorites', 'selection', 'active'].includes(stored)) this.view = stored;
+    if (['library', 'favorites', 'week', 'selection', 'active'].includes(stored)) this.view = stored;
     this.refresh();
     const book = this.route.snapshot.paramMap.get('cookbookId');
     const id = this.route.snapshot.paramMap.get('recipeId');
@@ -63,18 +64,20 @@ export class LibraryComponent implements OnInit, OnDestroy {
   }
 
   get currentList(): RecipeList { return this.state?.lists?.find(list => list.id === this.listId); }
-  get title() { return this.view === 'library' ? 'Bibliothek' : this.view === 'favorites' ? 'Favoriten' : this.view === 'active' ? 'Auf dem TM5' : this.view === 'list' ? this.currentList?.name || 'Liste' : 'Aktuelles'; }
+  get title() { return this.view === 'library' ? 'Bibliothek' : this.view === 'favorites' ? 'Favoriten' : this.view === 'week' ? 'Meine Woche' : this.view === 'active' ? 'Auf dem TM5' : this.view === 'list' ? this.currentList?.name || 'Liste' : 'Aktuelles'; }
   get description() {
     return this.view === 'library' ? 'Entdecken, auswählen und deine Sammlung zusammenstellen.' :
       this.view === 'favorites' ? 'Deine gemerkten Rezepte. Erst für den TM5 vormerken, danach ausdrücklich veröffentlichen.' :
+      this.view === 'week' ? 'Bald kochen: Diese Rezepte werden zusammen mit „Aktuelles“ veröffentlicht und auf dem TM5 mit „- “ vorangestellt.' :
       this.view === 'active' ? 'Diese Rezepte sind im aktuell bereitgestellten Kochbuch enthalten.' :
-      this.view === 'list' ? 'Deine eigene Rezeptliste. Du kannst sie jederzeit als nächste TM5-Auswahl verwenden.' :
-      'Deine persönliche Auswahl. Änderungen werden erst beim Aktualisieren auf den TM5 übertragen.';
+      this.view === 'list' ? 'Deine eigene Rezeptliste. Du kannst sie nach „Aktuelles“ übernehmen; „Meine Woche“ bleibt erhalten.' :
+      'Deine dauerhafte Auswahl. Beim Aktualisieren wird „Meine Woche“ zusätzlich übernommen.';
   }
-  get added() { return this.state ? this.state.selectedIds.filter(id => !this.state.activeIds.includes(id)).length : 0; }
-  get removed() { return this.state ? this.state.activeIds.filter(id => !this.state.selectedIds.includes(id)).length : 0; }
+  get plannedIds(): string[] { return this.state?.publishIds || [...new Set([...(this.state?.weekIds || []), ...(this.state?.selectedIds || [])])]; }
+  get added() { return this.state ? this.plannedIds.filter(id => !this.state.activeIds.includes(id)).length : 0; }
+  get removed() { return this.state ? this.state.activeIds.filter(id => !this.plannedIds.includes(id)).length : 0; }
   get pages() { return Math.max(1, Math.ceil(this.total / 24)); }
-  get canUpdate() { return this.state && !this.state.job.running && !this.starting && this.state.dirty && (this.state.buildAvailable || !this.state.selectedIds.length); }
+  get canUpdate() { return this.state && !this.state.job.running && !this.starting && this.state.dirty && (this.state.buildAvailable || !this.plannedIds.length); }
 
   refresh() {
     this.subscriptions.add(this.selection.status().subscribe(state => {
@@ -89,11 +92,13 @@ export class LibraryComponent implements OnInit, OnDestroy {
     this.items.forEach(item => {
       item.selected = state.selectedIds.includes(item.id);
       item.favorite = (state.favoriteIds || []).includes(item.id);
+      item.weekly = (state.weekIds || []).includes(item.id);
       item.onTm5 = state.activeIds.includes(item.id);
     });
     if (this.preview) {
       this.preview.selected = state.selectedIds.includes(this.preview.id);
       this.preview.favorite = (state.favoriteIds || []).includes(this.preview.id);
+      this.preview.weekly = (state.weekIds || []).includes(this.preview.id);
     }
     if (this.pollTimer) clearTimeout(this.pollTimer);
     if (state.job.running && !this.destroyed) this.pollTimer = setTimeout(() => this.poll(), 3000);
@@ -162,7 +167,7 @@ export class LibraryComponent implements OnInit, OnDestroy {
   }
 
   useCurrentList() {
-    if (!this.currentList || !window.confirm('Die vorgemerkte TM5-Auswahl durch „' + this.currentList.name + '“ ersetzen?')) return;
+    if (!this.currentList || !window.confirm('„Aktuelles“ durch „' + this.currentList.name + '“ ersetzen? „Meine Woche“ bleibt erhalten.')) return;
     const total = this.currentList.recipeIds.length;
     this.subscriptions.add(this.selection.selectList(this.currentList.id).subscribe(state => {
       const skipped = total - state.selectedIds.length;
@@ -175,6 +180,8 @@ export class LibraryComponent implements OnInit, OnDestroy {
   }
 
   included(item: LibraryRecipe) { return item.selected; }
+  inWeek(item: LibraryRecipe) { return (this.state?.weekIds || []).includes(item.id); }
+  planned(item: LibraryRecipe) { return this.plannedIds.includes(item.id); }
 
   addToList(item: LibraryRecipe, listId: string) {
     if (!listId || this.savingIds.has(item.id)) return;
@@ -220,6 +227,19 @@ export class LibraryComponent implements OnInit, OnDestroy {
       this.notice = include ? 'Zu „Aktuelles“ hinzugefügt. Der TM5 bleibt bis zur Aktualisierung unverändert.' : 'Aus „Aktuelles“ entfernt. Das Rezept bleibt in der Bibliothek.';
       if (this.view === 'selection') this.load();
     }, error => { this.savingIds.delete(item.id); this.showError(error); }));
+  }
+
+  toggleWeek(item: LibraryRecipe) {
+    if (!this.state || this.savingWeek.has(item.id)) return;
+    const include = !this.inWeek(item);
+    this.error = '';
+    this.savingWeek.add(item.id);
+    this.subscriptions.add(this.selection.week(item.id, include).subscribe(state => {
+      this.savingWeek.delete(item.id);
+      this.applyStatus(state);
+      this.notice = include ? 'Zu „Meine Woche“ hinzugefügt. Erst „TM5 aktualisieren“ überträgt das Rezept.' : 'Aus „Meine Woche“ entfernt. „Aktuelles“ bleibt unverändert.';
+      if (this.view === 'week') this.load();
+    }, error => { this.savingWeek.delete(item.id); this.showError(error); }));
   }
 
   toggleFavorite(item: LibraryRecipe) {

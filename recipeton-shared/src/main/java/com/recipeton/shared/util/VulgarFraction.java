@@ -33,7 +33,17 @@ public enum VulgarFraction {
     THREE_QUARTER('¾', new BigDecimal("0.75")),
     ONE_EIGHT('⅛', new BigDecimal("0.125")),
     TWO_THIRDS('⅔', new BigDecimal("0.66")),
-    TWO_FIFTHS('⅖', new BigDecimal("0.4"));
+    TWO_FIFTHS('⅖', new BigDecimal("0.4")),
+    ONE_SEVENTH('⅐', new BigDecimal("0.1428571428571429")),
+    ONE_NINTH('⅑', new BigDecimal("0.1111111111111111")),
+    ONE_TENTH('⅒', new BigDecimal("0.1")),
+    THREE_FIFTHS('⅗', new BigDecimal("0.6")),
+    FOUR_FIFTHS('⅘', new BigDecimal("0.8")),
+    ONE_SIXTH('⅙', new BigDecimal("0.1666666666666667")),
+    FIVE_SIXTHS('⅚', new BigDecimal("0.8333333333333333")),
+    THREE_EIGHTHS('⅜', new BigDecimal("0.375")),
+    FIVE_EIGHTHS('⅝', new BigDecimal("0.625")),
+    SEVEN_EIGHTHS('⅞', new BigDecimal("0.875"));
 
     private final char character;
     private final BigDecimal value;

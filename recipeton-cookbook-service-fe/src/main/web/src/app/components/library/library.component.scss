@@ -61,6 +61,15 @@ h2 button { text-align: left; background: transparent; padding: 0; border: 0; co
 .card-actions { border-top: 1px solid #f0f1ed; padding-top: 10px; margin-top: auto; }
 .card-status { min-height: 18px; margin-bottom: 5px; }
 .card-action-buttons { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; align-items: center; }
+.week-button { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 10px; border: 1px solid #d5d9bb; border-radius: 8px; background: #fffdf2; color: #665a26; }
+.week-button.marked { background: #f0edcf; }
+.calendar-action-icon { position: relative; display: inline-flex; width: 24px; height: 24px; flex-shrink: 0; }
+.calendar-action-sign { position: absolute; right: -2px; bottom: -1px; display: grid; place-items: center; width: 13px; height: 13px; border: 1px solid currentColor; border-radius: 50%; background: #fff; color: #233930; font: 700 12px/1 Arial, sans-serif; pointer-events: none; }
+.preview-selection-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; }
+.preview-selection-button app-local-icon { width: 18px; height: 18px; font-size: 18px; }
+.week-label { display: inline-flex; gap: 4px; align-items: center; color: #796319; }
+.week-intro { padding: 12px 18px; margin-bottom: 20px; border-radius: 10px; background: #f8f6e8; font-size: 12px; line-height: 1.8; }
+.preview-actions { flex-wrap: wrap; justify-content: flex-end; }
 .selection-label { display: flex; align-items: center; gap: 4px; font-size: 9px; color: #86917d; }
 .selection-label app-local-icon { font-size: 12px; width: 12px; height: 12px; }
 .selection-button { border: 1px solid #d4e2ce; padding: 6px 8px; border-radius: 6px; background: #edf4e8; color: #427047; font-size: 10px; display: flex; align-items: center; gap: 3px; white-space: nowrap; }
@@ -103,7 +112,9 @@ h2 button { text-align: left; background: transparent; padding: 0; border: 0; co
 @media (max-width: 700px) { .workspace { display: block; } .sidebar { position: static; height: auto; padding: 18px 16px; gap: 16px; border-right: 0; border-bottom: 1px solid #e3e8df; } .brand { font-size: 17px; } .section-label, .sidebar-footer { display: none; } nav { flex-direction: row; gap: 4px; } nav button { justify-content: center; gap: 5px; font-size: 10px; padding: 10px 5px; } nav app-local-icon { display: none; } .count { margin-left: 0; padding: 2px 5px; font-size: 9px; } .device { margin-top: 0; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 4px 12px; padding: 12px; } .device-heading { font-size: 12px; } .device p { font-size: 10px; margin: 0; } .device .update-button { grid-column: 2; grid-row: 1 / 3; margin: 0; font-size: 10px; } .device .pending, .device .up-to-date, .device .device-note { grid-column: 1 / 3; } .device .device-note { margin-top: 5px; } main { padding: 26px 16px; } h1 { font-size: 29px; } .page-header p { font-size: 12px; } .recipe-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; } .modal-backdrop { padding: 12px; } .confirm-dialog { padding: 24px; } .preview-dialog footer, .preview-actions { flex-direction: column; width: 100%; } .preview-actions select, .preview-dialog footer button { width: 100%; max-width: none; } }
 @media (prefers-reduced-motion: reduce) { .image-button img { transition: none; } }
 .recipe-card { position: relative; }
-.favorite-button { position: absolute; top: 10px; right: 10px; z-index: 1; display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid #e3e8df; border-radius: 50%; background: #fffffff0; color: #526c48; }
+.favorite-button, .calendar-button { position: absolute; top: 10px; right: 10px; z-index: 1; display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid #e3e8df; border-radius: 50%; background: #fffffff0; color: #526c48; }
+.calendar-button { right: 56px; }
+.calendar-button.marked { color: #796319; background: #f0edcf; border-color: #d5d9bb; }
 .favorite-button.marked { color: #aa7412; background: #fff8e8; }
 .url-import { padding: 16px; margin-bottom: 20px; background: white; border: 1px solid #dfe7d9; border-radius: 10px; }
 .url-import label { display: block; margin-bottom: 8px; font-size: 13px; }
@@ -124,4 +135,4 @@ h2 button { text-align: left; background: transparent; padding: 0; border: 0; co
 .list-action button:not(.primary) { padding: 12px 14px; border: 1px solid #d4dfcf; background: #fff; color: #3f5944; }
 .add-to-list { min-width: 0; width: 100%; padding: 7px 6px; border: 1px solid #cfdcc9; border-radius: 6px; background: white; color: #344a38; font-size: 10px; }
 .manual-review label { display: flex; gap: 10px; margin: 14px 0; }
-@media (max-width: 700px) { nav { display: grid; grid-template-columns: 1fr 1fr; } .url-import > div { flex-direction: column; } .favorite-button { width: 42px; height: 42px; } }
+@media (max-width: 700px) { nav { display: grid; grid-template-columns: 1fr 1fr; } .url-import > div { flex-direction: column; } .favorite-button, .calendar-button { width: 42px; height: 42px; } .calendar-button { right: 60px; } .preview-actions { flex-direction: row; } .preview-actions select { flex-basis: 100%; } .preview-dialog footer .week-button { width: 44px; } .preview-dialog footer .preview-selection-button { width: auto; flex: 1; } }

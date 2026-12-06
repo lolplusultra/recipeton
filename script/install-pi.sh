@@ -19,11 +19,13 @@ install -o recipeton -g recipeton -d -m 700 /home/recipeton/recipeton /home/reci
 install -m 644 "$web" /opt/recipeton/recipeton.jar
 install -m 644 "$converter" /opt/recipeton/tools/recipeton-tmdata-service.jar
 install -m 644 "$builder" /opt/recipeton/tools/recipeton-cookstick-image.jar
-for file in build_selection.py conversion_cache.py console_progress.py cookbook_audit.py prepare_cookbook.py command_policy.py tm5_usb.py; do install -m 644 "$repo/script/$file" "/opt/recipeton/tools/$file"; done
+for file in build_selection.py export_recipe_summary.py conversion_cache.py prewarm_selection.py preconvert_background.py benchmark_cached_selection.py console_progress.py cookbook_audit.py prepare_cookbook.py command_policy.py tm5_usb.py; do install -m 644 "$repo/script/$file" "/opt/recipeton/tools/$file"; done
 install -m 755 "$repo/script/build_cookstick_images.sh" /opt/recipeton/tools/build_cookstick_images.sh
 install -m 755 "$repo/etc/raspberry_zero/script/gadget.sh" /opt/recipeton/bin/gadget.sh
 install -m 644 "$repo/etc/raspberry_zero/systemd/recipeton.service" /etc/systemd/system/recipeton.service
 install -m 644 "$repo/etc/raspberry_zero/systemd/recipeton-gadget.service" /etc/systemd/system/recipeton-gadget.service
+install -m 644 "$repo/etc/raspberry_zero/systemd/recipeton-preconvert.service" /etc/systemd/system/recipeton-preconvert.service
+install -m 644 "$repo/etc/raspberry_zero/systemd/recipeton-preconvert.timer" /etc/systemd/system/recipeton-preconvert.timer
 visudo -cf "$repo/etc/raspberry_zero/recipeton-usb.sudoers"
 install -m 440 "$repo/etc/raspberry_zero/recipeton-usb.sudoers" /etc/sudoers.d/recipeton-usb
 sh "$repo/etc/raspberry_zero/configure-otg.sh"

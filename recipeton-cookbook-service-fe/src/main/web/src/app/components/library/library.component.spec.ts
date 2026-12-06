@@ -13,7 +13,7 @@ describe('LibraryComponent selection workflow', () => {
     sessionStorage.removeItem('tm5-view');
     status = { selectedIds: ['r1'], lists: [], activeIds: ['r1'], libraryCount: 2, dirty: false, activeBookName: 'Source',
       securityEnabled: false, buildAvailable: true, job: { id: null, status: 'idle', message: '', running: false, recipeCount: 0 } };
-    api = jasmine.createSpyObj('selection', ['status', 'library', 'select', 'listRecipe', 'update', 'favorite', 'selectFavorites', 'preparation', 'importRezeptwelt', 'editor']);
+    api = jasmine.createSpyObj('selection', ['status', 'library', 'select', 'listRecipe', 'update', 'favorite', 'week', 'selectFavorites', 'preparation', 'importRezeptwelt', 'editor']);
     api.editor.and.returnValue(throwError({ status: 404 }));
     api.status.and.returnValue(of(status));
     api.library.and.returnValue(of({ items: [{ ...recipe }], total: 1, page: 0 }));
@@ -88,6 +88,60 @@ describe('LibraryComponent selection workflow', () => {
     expect(component.state.selectedIds).toEqual(['r1']);
     expect(component.state.activeIds).toEqual(['r1']);
     expect(api.update).not.toHaveBeenCalled();
+  });
+
+  it('Bald kochen changes only the weekly plan and combined pending counts', () => {
+    api.week.and.returnValue(of({ ...status, weekIds: ['r2'], publishIds: ['r2', 'r1'], dirty: true }));
+    component.toggleWeek({ ...recipe });
+    expect(api.week).toHaveBeenCalledWith('r2', true);
+    expect(component.state.selectedIds).toEqual(['r1']);
+    expect(component.inWeek(recipe)).toBeTrue();
+    expect(component.added).toBe(1);
+    expect(api.select).not.toHaveBeenCalled();
+    expect(api.update).not.toHaveBeenCalled();
+  });
+
+  it('removing a weekly recipe leaves Aktuelles intact', () => {
+    component.state = { ...status, selectedIds: ['r1', 'r2'], weekIds: ['r2'] };
+    api.week.and.returnValue(of({ ...component.state, weekIds: [], dirty: true }));
+    component.view = 'week';
+    component.toggleWeek(recipe);
+    expect(api.week).toHaveBeenCalledWith('r2', false);
+    expect(component.state.selectedIds).toContain('r2');
+    expect(api.select).not.toHaveBeenCalled();
+    expect(api.update).not.toHaveBeenCalled();
+  });
+
+  it('deduplicates combined counts and does not mark weekly-only active recipes for removal', () => {
+    component.state = { ...status, selectedIds: ['r1'], weekIds: ['r1', 'r2'], activeIds: ['r1', 'r2'] };
+    expect(component.plannedIds).toEqual(['r1', 'r2']);
+    expect(component.planned(recipe)).toBeTrue();
+    expect(component.added).toBe(0);
+    expect(component.removed).toBe(0);
+  });
+
+  it('requires a builder for weekly-only publication, but not to clear both lists', () => {
+    component.state = { ...status, selectedIds: [], weekIds: ['r2'], dirty: true, buildAvailable: false };
+    expect(component.canUpdate).toBeFalse();
+    component.state.weekIds = [];
+    expect(component.canUpdate).toBeTrue();
+  });
+
+  it('does not optimistically change the weekly plan on a failed request', () => {
+    api.week.and.returnValue(throwError({ error: { errorMessage: 'Quelle fehlt' } }));
+    component.toggleWeek(recipe);
+    expect(component.inWeek(recipe)).toBeFalse();
+    expect(component.savingWeek.size).toBe(0);
+    expect(component.error).toBe('Quelle fehlt');
+  });
+
+  it('restores the weekly navigation view', () => {
+    sessionStorage.setItem('tm5-view', 'week');
+    const restored = new LibraryComponent(api, cookbooks, { snapshot: { paramMap: { get: () => null } } } as any, {} as any);
+    restored.ngOnInit();
+    expect(restored.title).toBe('Meine Woche');
+    expect(api.library).toHaveBeenCalledWith('week', '', 0, false, '');
+    restored.ngOnDestroy();
   });
 
   it('using favorites updates draft only, then asks for separate publication', () => {

@@ -57,6 +57,11 @@ public class SelectionController {
         return selection.favorite(recipeId, request.selected);
     }
 
+    @PutMapping("/selection/week/{recipeId}")
+    public Map<String, Object> week(@PathVariable String recipeId, @Valid @RequestBody SelectRequest request) throws IOException {
+        return selection.week(recipeId, request.selected);
+    }
+
     @PutMapping("/selection/from-favorites")
     public Map<String, Object> selectFavorites(@Valid @RequestBody FavoritesRequest request) throws IOException {
         return selection.selectFavorites(Boolean.TRUE.equals(request.confirmReplace));

@@ -10,6 +10,7 @@ export interface LibraryRecipe {
   keywords: string[];
   selected: boolean;
   favorite?: boolean;
+  weekly?: boolean;
   reviewRequired?: boolean;
   reviewable?: boolean;
   onTm5: boolean;
@@ -22,6 +23,8 @@ export interface LibraryRecipe {
 
 export interface SelectionStatus {
   selectedIds: string[];
+  weekIds?: string[];
+  publishIds?: string[];
   favoriteIds?: string[];
   reviewedIds?: string[];
   lists: RecipeList[];
@@ -51,6 +54,7 @@ export class SelectionService {
     return this.http.put<SelectionStatus>(this.root + '/selection/recipes/' + encodeURIComponent(id), { selected });
   }
   update() { return this.http.post<SelectionStatus>(this.root + '/selection/update', { confirmIdle: true }); }
+  week(id: string, selected: boolean) { return this.http.put<SelectionStatus>(this.root + '/selection/week/' + encodeURIComponent(id), { selected }); }
   favorite(id: string, selected: boolean) { return this.http.put<SelectionStatus>(this.root + '/selection/favorites/' + encodeURIComponent(id), { selected }); }
   selectFavorites() { return this.http.put<SelectionStatus>(this.root + '/selection/from-favorites', { confirmReplace: true }); }
   createList(name: string) { return this.http.post<SelectionStatus>(this.root + '/selection/lists', { name }); }

@@ -50,6 +50,9 @@ public class SelectionService {
     private String catalogSignature;
     private RecipeEditStore editStore;
 
+    // '_' is ignored by the TM5 sort-key mapping; '-' sorts before letters/numbers.
+    static final String WEEK_PREFIX = "- ";
+
     public static boolean isManagedBook(String name) {
         return name.matches("Auswahl_[0-9]{8}_[0-9]{6}_[a-f0-9]{8}");
     }
@@ -65,11 +68,16 @@ public class SelectionService {
             if (saved.favoriteIds == null) { saved.favoriteIds = new LinkedHashSet<>(); migrated = true; }
             if (saved.reviewedIds == null) { saved.reviewedIds = new LinkedHashSet<>(); migrated = true; }
             if (saved.lists == null) { saved.lists = new ArrayList<>(); migrated = true; }
+            if (saved.week == null) { saved.week = new ArrayList<>(); migrated = true; }
+            if (saved.publishedWeekIds == null) { saved.publishedWeekIds = new LinkedHashSet<>(); migrated = true; }
             if (saved.publishedRecipeVersions == null) { saved.publishedRecipeVersions = new LinkedHashMap<>(); migrated = true; }
             if (saved.version != 1 || saved.selected == null || saved.job == null ||
                     saved.favoriteIds.stream().anyMatch(id -> !validId(id)) || saved.reviewedIds.stream().anyMatch(id -> !validId(id)) ||
                     saved.selected.stream().anyMatch(r -> r == null || !validId(r.bookId) || !validId(r.recipeId)) ||
                     saved.selected.stream().map(r -> r.recipeId).distinct().count() != saved.selected.size() ||
+                    saved.week.stream().anyMatch(r -> r == null || !validId(r.bookId) || !validId(r.recipeId)) ||
+                    saved.week.stream().map(r -> r.recipeId).distinct().count() != saved.week.size() ||
+                    saved.publishedWeekIds.stream().anyMatch(id -> !validId(id)) ||
                     saved.lists.stream().anyMatch(list -> !validList(list)) ||
                     saved.lists.stream().map(list -> list.id).distinct().count() != saved.lists.size()) {
                 throw new IOException("Ungültige .selection.json; Datei sichern und prüfen, nicht automatisch überschreiben.");
@@ -191,7 +199,7 @@ public class SelectionService {
 
     private boolean editedSelectionChanged(Set<String> active) throws IOException {
         Map<String, String> drafts = edits().names();
-        for (Ref ref : saved.selected) if (active.contains(ref.recipeId)) {
+        for (Ref ref : publicationRefs()) if (active.contains(ref.recipeId)) {
             String previous = Objects.equals(saved.publishedBookId, cookbooks.getMountedCookbookId()) ? saved.publishedRecipeVersions.get(ref.recipeId) : null;
             if (previous != null || drafts.containsKey(ref.recipeId)) {
                 try {
@@ -208,8 +216,13 @@ public class SelectionService {
         refreshCatalog();
         Set<String> active = activeSummaries().stream().map(CookbookService.RecipeSummary::getUid).collect(Collectors.toSet());
         List<String> selected = saved.selected.stream().map(r -> r.recipeId).collect(Collectors.toList());
+        Set<String> week = weekIds();
+        List<String> publish = publicationRefs().stream().map(r -> r.recipeId).collect(Collectors.toList());
+        Set<String> publishedWeek = Objects.equals(saved.publishedBookId, cookbooks.getMountedCookbookId()) ? saved.publishedWeekIds : Collections.emptySet();
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("selectedIds", selected);
+        result.put("weekIds", week);
+        result.put("publishIds", publish);
         result.put("favoriteIds", new ArrayList<>(saved.favoriteIds));
         result.put("reviewedIds", new ArrayList<>(saved.reviewedIds));
         result.put("lists", saved.lists.stream().map(RecipeListSummary::new).collect(Collectors.toList()));
@@ -217,7 +230,7 @@ public class SelectionService {
         result.put("libraryCount", catalog.size());
         result.put("libraryImportsWithoutImages", true);
         result.put("sharedRecipeCacheImports", true);
-        result.put("dirty", !active.equals(new HashSet<>(selected)) || editedSelectionChanged(active));
+        result.put("dirty", !active.equals(new HashSet<>(publish)) || !week.equals(publishedWeek) || editedSelectionChanged(active));
         String mounted = cookbooks.getMountedCookbookId();
         result.put("activeBookName", mounted == null ? null : isManagedBook(mounted) ? "Meine Rezepte" : mounted.replace('_', ' '));
         result.put("securityEnabled", securityEnabled);
@@ -236,16 +249,17 @@ public class SelectionService {
     }
 
     public synchronized Map<String, Object> library(String query, String view, String listId, boolean warnings, int page, int size) throws IOException {
-        if (!Arrays.asList("library", "favorites", "selection", "active", "list").contains(view) ||
+        if (!Arrays.asList("library", "favorites", "week", "selection", "active", "list").contains(view) ||
                 (view.equals("list") && findList(listId) == null) || page < 0 || size < 1 || size > 100) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ungültige Ansicht oder Seitengröße.");
         }
         refreshCatalog();
         Set<String> selected = saved.selected.stream().map(r -> r.recipeId).collect(Collectors.toSet());
+        Set<String> week = weekIds();
         Map<String, CookbookService.RecipeSummary> active = new LinkedHashMap<>();
         for (CookbookService.RecipeSummary summary : activeSummaries()) active.put(summary.getUid(), summary);
         Map<String, Entry> candidates = new LinkedHashMap<>(catalog);
-        for (Ref ref : saved.selected) {
+        for (Ref ref : publicationRefs()) {
             if (!candidates.containsKey(ref.recipeId)) {
                 Entry missing = new Entry();
                 missing.id = ref.recipeId;
@@ -298,6 +312,7 @@ public class SelectionService {
         List<Entry> matches = candidates.values().stream()
                 .filter(e -> !view.equals("selection") || selected.contains(e.id))
                 .filter(e -> !view.equals("favorites") || saved.favoriteIds.contains(e.id))
+                .filter(e -> !view.equals("week") || week.contains(e.id))
                 .filter(e -> !view.equals("list") || recipeList.recipes.stream().anyMatch(ref -> ref.recipeId.equals(e.id)))
                 .filter(e -> !warnings || e.warning)
                 .filter(e -> Arrays.stream(terms).allMatch(t -> (e.name + " " + e.id + " " + String.join(" ", e.keywords))
@@ -323,6 +338,7 @@ public class SelectionService {
             Entry entry = json.convertValue(original, Entry.class);
             entry.selected = selected.contains(entry.id);
             entry.favorite = saved.favoriteIds.contains(entry.id);
+            entry.weekly = week.contains(entry.id);
             entry.onTm5 = active.containsKey(entry.id);
             items.add(entry);
         }
@@ -352,6 +368,35 @@ public class SelectionService {
             }
         } else saved.selected.removeIf(r -> r.recipeId.equals(id));
         try { persist(); } catch (IOException error) { saved.selected = previous; throw error; }
+        return status();
+    }
+
+    private Set<String> weekIds() {
+        return saved.week.stream().map(r -> r.recipeId).collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    private List<Ref> publicationRefs() {
+        Map<String, Ref> combined = new LinkedHashMap<>();
+        for (Ref ref : saved.week) combined.put(ref.recipeId, new Ref(ref.bookId, ref.recipeId));
+        for (Ref ref : saved.selected) combined.putIfAbsent(ref.recipeId, new Ref(ref.bookId, ref.recipeId));
+        return new ArrayList<>(combined.values());
+    }
+
+    public synchronized Map<String, Object> week(String id, boolean include) throws IOException {
+        if (!validId(id)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ungültige Rezept-ID.");
+        refreshCatalog();
+        List<Ref> previous = new ArrayList<>(saved.week);
+        if (include) {
+            Entry entry = catalog.get(id);
+            if (entry == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Rezept nicht in der Bibliothek gefunden.");
+            if (saved.week.stream().noneMatch(r -> r.recipeId.equals(id))) {
+                Ref ref = new Ref(entry.sourceBookId, id);
+                requireEligible(ref, recipes.read(sourceFile(ref, ".yaml")));
+                sourceFile(ref, ".jpg");
+                saved.week.add(ref);
+            }
+        } else saved.week.removeIf(r -> r.recipeId.equals(id));
+        try { persist(); } catch (IOException error) { saved.week = previous; throw error; }
         return status();
     }
 
@@ -506,16 +551,20 @@ public class SelectionService {
     public synchronized Map<String, Object> startUpdate(boolean confirmIdle) throws IOException {
         if (!confirmIdle) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Bitte bestätigen, dass der TM5 nicht kocht.");
         if (saved.job.running) throw new ResponseStatusException(HttpStatus.CONFLICT, "Eine Aktualisierung läuft bereits.");
-        if (!saved.selected.isEmpty() && !Files.isRegularFile(configuration.getSelectionBuilderScript())) {
+        List<Ref> snapshot = publicationRefs();
+        Set<String> snapshotWeek = weekIds();
+        if (!snapshot.isEmpty() && !Files.isRegularFile(configuration.getSelectionBuilderScript())) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Das Werkzeug für die Image-Erstellung ist nicht eingerichtet.");
         }
-        List<Ref> snapshot = saved.selected.stream().map(r -> new Ref(r.bookId, r.recipeId)).collect(Collectors.toList());
         Map<String, RecipeDefinition> snapshotRecipes = new LinkedHashMap<>();
         Map<String, String> snapshotVersions = new LinkedHashMap<>();
         for (Ref ref : snapshot) {
             RecipeDefinition definition = edits().effective(ref.recipeId, originalRecipe(ref));
-            snapshotRecipes.put(ref.recipeId, definition);
             snapshotVersions.put(ref.recipeId, RecipeEditor.fingerprint(definition));
+            // Only the immutable publication copy receives the priority marker.
+            RecipeDefinition publication = json.convertValue(definition, RecipeDefinition.class);
+            if (snapshotWeek.contains(ref.recipeId)) publication.setName(WEEK_PREFIX + definition.getName());
+            snapshotRecipes.put(ref.recipeId, publication);
         }
         String bookName = "Auswahl_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + "_" + UUID.randomUUID().toString().substring(0, 8);
         Path workspace = configuration.getDataRootPath().toAbsolutePath().getParent().resolve("selection-jobs").resolve(bookName);
@@ -530,11 +579,11 @@ public class SelectionService {
         Job previous = saved.job;
         saved.job = job;
         try { persist(); } catch (IOException error) { saved.job = previous; throw error; }
-        executor.submit(() -> runUpdate(snapshot, snapshotRecipes, snapshotVersions, bookName, workspace));
+        executor.submit(() -> runUpdate(snapshot, snapshotRecipes, snapshotVersions, snapshotWeek, bookName, workspace));
         return status();
     }
 
-    private void runUpdate(List<Ref> snapshot, Map<String, RecipeDefinition> snapshotRecipes, Map<String, String> snapshotVersions, String bookName, Path workspace) {
+    private void runUpdate(List<Ref> snapshot, Map<String, RecipeDefinition> snapshotRecipes, Map<String, String> snapshotVersions, Set<String> snapshotWeek, String bookName, Path workspace) {
         try {
             if (snapshot.isEmpty()) cookbooks.doUnpublish();
             else {
@@ -557,6 +606,7 @@ public class SelectionService {
             synchronized (this) {
                 saved.publishedBookId = snapshot.isEmpty() ? null : bookName;
                 saved.publishedRecipeVersions = new LinkedHashMap<>(snapshotVersions);
+                saved.publishedWeekIds = new LinkedHashSet<>(snapshotWeek);
                 saved.job.running = false;
                 saved.job.status = "complete";
                 saved.job.message = snapshot.isEmpty() ? "TM5-Auswahl geleert. Die Bibliothek bleibt erhalten." : "Auswahl auf dem TM5 bereitgestellt.";
@@ -614,7 +664,7 @@ public class SelectionService {
 
     @Data @NoArgsConstructor @AllArgsConstructor
     public static class Ref { private String bookId; private String recipeId; }
-    public static class SavedState { public int version = 1; public List<Ref> selected = new ArrayList<>(); public Set<String> favoriteIds = new LinkedHashSet<>(); public Set<String> reviewedIds = new LinkedHashSet<>(); public List<RecipeList> lists = new ArrayList<>(); public Job job = new Job(); public String publishedBookId; public Map<String, String> publishedRecipeVersions = new LinkedHashMap<>(); }
+    public static class SavedState { public int version = 1; public List<Ref> selected = new ArrayList<>(); public List<Ref> week = new ArrayList<>(); public Set<String> favoriteIds = new LinkedHashSet<>(); public Set<String> reviewedIds = new LinkedHashSet<>(); public List<RecipeList> lists = new ArrayList<>(); public Job job = new Job(); public String publishedBookId; public Set<String> publishedWeekIds = new LinkedHashSet<>(); public Map<String, String> publishedRecipeVersions = new LinkedHashMap<>(); }
     public static class RecipeList { public String id; public String name; public List<Ref> recipes = new ArrayList<>(); }
     public static class RecipeListSummary {
         public String id; public String name; public List<String> recipeIds;
@@ -626,6 +676,6 @@ public class SelectionService {
         public List<String> keywords = Collections.emptyList();
         public Boolean selectable;
         public String unavailableReason;
-        public boolean warning; public boolean selected; public boolean favorite; public boolean reviewRequired; public boolean reviewable; public boolean onTm5; public boolean missing; public boolean edited;
+        public boolean warning; public boolean selected; public boolean favorite; public boolean weekly; public boolean reviewRequired; public boolean reviewable; public boolean onTm5; public boolean missing; public boolean edited;
     }
 }

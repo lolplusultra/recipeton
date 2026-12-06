@@ -59,4 +59,19 @@ public class RecipeMagnitudeAnalyzerTest implements RecipetonAnalyzerTestFixture
         assertThat(analyzer.getMagnitude("½")).hasValue(new BigDecimal("0.5"));
         assertThat(analyzer.getMagnitude("¼")).hasValue(new BigDecimal("0.25"));
     }
+
+    @Test
+    public void testAllRecognizedUnicodeFractionsHaveNumericValues() {
+        String fractions = "¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞";
+        for (char fraction : fractions.toCharArray()) {
+            assertThat(analyzer.getMagnitude(String.valueOf(fraction)))
+                    .as("Unicode fraction U+%04X", (int) fraction).isPresent();
+        }
+        assertThat(analyzer.getMagnitude("⅙")).hasValue(new BigDecimal("0.1666666666666667"));
+        assertThat(analyzer.getMagnitude("2⅙")).hasValue(new BigDecimal("2.1666666666666667"));
+        assertThat(analyzer.getMagnitude("⅚")).hasValue(new BigDecimal("0.8333333333333333"));
+        assertThat(analyzer.getMagnitude("⅜")).hasValue(new BigDecimal("0.375"));
+        assertThat(analyzer.getMagnitude("⅝")).hasValue(new BigDecimal("0.625"));
+        assertThat(analyzer.getMagnitude("⅞")).hasValue(new BigDecimal("0.875"));
+    }
 }

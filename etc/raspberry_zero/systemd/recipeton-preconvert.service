@@ -1,0 +1,24 @@
+[Unit]
+Description=Prepare local Recipeton recipes in the background (no USB publication)
+After=recipeton.service
+ConditionPathExists=/home/recipeton/recipeton/tmdata/.selection.json
+
+[Service]
+Type=oneshot
+User=recipeton
+Group=recipeton
+WorkingDirectory=/home/recipeton
+ExecStart=/usr/bin/python3 /opt/recipeton/tools/preconvert_background.py --data-root /home/recipeton/recipeton/tmdata --batch-size 16
+Nice=15
+CPUWeight=10
+IOWeight=10
+IOSchedulingClass=idle
+MemoryHigh=230M
+MemoryMax=300M
+TimeoutStartSec=6h
+KillMode=control-group
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/recipeton/recipeton

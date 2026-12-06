@@ -1,0 +1,11 @@
+[Unit]
+Description=Check for unprepared local Recipeton recipes while idle
+
+[Timer]
+OnBootSec=5min
+OnUnitInactiveSec=10min
+RandomizedDelaySec=30s
+Unit=recipeton-preconvert.service
+
+[Install]
+WantedBy=timers.target

@@ -26,6 +26,7 @@ VERSION = 2
 PROFILE = 'DE-TM5-categories-min1-v1'
 SELECTION_VERSION = 5
 IDENTIFIER = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,127}')
+JAVA_TRIM = ''.join(chr(value) for value in range(33))
 
 
 def file_hash(path):
@@ -60,6 +61,103 @@ def source_hash(path):
 
 def fingerprint(converter):
     return hashlib.sha256(f'{VERSION}:{PROFILE}:{file_hash(converter)}'.encode()).hexdigest()
+
+
+def cached_fingerprint(converter, root):
+    """Avoid rereading a 48-MB JAR for every selection on the Zero.
+
+    Unix ctime + inode detects same-size writes even if mtime is restored.
+    Other platforms keep hashing; this receipt never changes compatibility.
+    """
+    if os.name != 'posix':
+        return fingerprint(converter)
+    path = converter.resolve()
+    info = path.stat()
+    identity = [str(path), info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns, VERSION, PROFILE]
+    receipt = root / '.converter-fingerprint.json'
+    try:
+        saved = json.loads(receipt.read_text())
+        if saved['identity'] == identity and re.fullmatch(r'[a-f0-9]{64}', saved['fingerprint']):
+            return saved['fingerprint']
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    result = fingerprint(path)
+    # Refuse to record a fingerprint if the binary changed while being read.
+    after = path.stat()
+    if (after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns) != (info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns):
+        raise ValueError('Konverter wurde waehrend der Pruefung veraendert.')
+    atomic_json(receipt, dict(identity=identity, fingerprint=result))
+    return result
+
+
+def weekly_title_changes(cached, staged, wanted, changed, alternates=None):
+    """Recognize ONLY adding/removing our display marker, never recipe edits.
+
+    Verify the complete typed source and photo hash after replacing the name.
+    The immutable conversion pool remains canonical: no second Java import,
+    database/picture pool copy or cache generation is needed for presentation.
+    """
+    if not cached:
+        return {}
+    _, previous, _ = cached
+    if alternates is None:
+        alternates = {}
+    result = {}
+    for uid in sorted(changed & set(previous)):
+        if uid not in alternates:
+            requested = json.loads((staged / (uid + '.yaml')).read_text(encoding='utf-8-sig'))
+            after = requested.get('name')
+            if not isinstance(after, str):
+                continue
+            before = after[2:] if after.startswith('- ') else '- ' + after
+            requested['name'] = before
+            photo = (staged / (uid + '.jpg')).read_bytes()
+            alternates[uid] = (before, after, source_hash_data(requested, photo))
+        before, after, digest = alternates[uid]
+        # Cryptographically prove all other source fields AND the JPEG agree.
+        if previous[uid] == digest:
+            result[uid] = (before, after)
+    return result
+
+
+def apply_weekly_titles(database, changes, summary):
+    """Patch display metadata in an UNPUBLISHED selection, never cooking data.
+
+    Reuse the converter's exact localized title and sort-key suffix; '- ' maps
+    to 06 46 04 (Localization.SORT_KEY_MAP). Works for SQLite TEXT and BLOB keys
+    without reimplementing Unicode normalization, translation or the parser.
+    Unknown/missing title metadata fails closed. Sources/pool stay untouched.
+    """
+    updated = {row['uid']: dict(row) for row in summary}
+    with closing(sqlite3.connect(database)) as db, db:
+        db.execute('PRAGMA foreign_keys=ON')
+        for uid, (before, after) in changes.items():
+            add = after == '- ' + before
+            row = db.execute('SELECT id,originalTitle FROM recipe WHERE uid=?', (uid,)).fetchone()
+            if row is None or row[1] != before.strip(JAVA_TRIM) or uid not in updated:
+                raise ValueError('Wochenmarkierung: Rezepttitel im Cache stimmt nicht: ' + uid)
+            recipe_id = row[0]
+            titles = db.execute('SELECT l.locale_id,l.recipeLangAttribute_id,l.text,l.sortKey '
+                                'FROM recipeLang l JOIN recipeLangAttribute a ON a.id=l.recipeLangAttribute_id '
+                                'WHERE l.recipe_id=? AND a.type=?', (recipe_id, 'title')).fetchall()
+            if not titles:
+                raise ValueError('Wochenmarkierung: lokalisierter Titel fehlt: ' + uid)
+            for locale, attribute, title, sort_key in titles:
+                prefix = b'\x06F\x04' if isinstance(sort_key, bytes) else '\x06F\x04'
+                if not add and (not title.startswith('- ') or not sort_key.startswith(prefix)):
+                    raise ValueError('Wochenmarkierung: Sortierschluessel stimmt nicht: ' + uid)
+                text = '- ' + title if add else title[2:]
+                key = prefix + sort_key if add else sort_key[len(prefix):]
+                db.execute('UPDATE recipeLang SET text=?,sortKey=? WHERE recipe_id=? '
+                           'AND locale_id=? AND recipeLangAttribute_id=?', (text, key, recipe_id, locale, attribute))
+            title = updated[uid]['title']
+            if not add and not title.startswith('- '):
+                raise ValueError('Wochenmarkierung: Rezeptuebersicht stimmt nicht: ' + uid)
+            updated[uid]['title'] = '- ' + title if add else title[2:]
+            db.execute('UPDATE recipe SET originalTitle=? WHERE id=?', (after.strip(JAVA_TRIM), recipe_id))
+        if db.execute('PRAGMA foreign_key_check').fetchall() or db.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
+            raise ValueError('Wochenmarkierung: Datenbankpruefung fehlgeschlagen.')
+    return list(updated.values())
 
 
 def atomic_json(path, data):
@@ -188,6 +286,8 @@ def selected_database(source, destination, keep, report=None, *, compact_assets=
         if any(kind not in ('table', 'index') or name.startswith('sqlite_') for kind, name, _ in schema):
             raise ValueError('Nicht unterstuetztes Datenbankschema.')
         tables = {name: sql for kind, name, sql in schema if kind == 'table'}
+        table_info = {table: db.execute(f'PRAGMA pool.table_info({q(table)})').fetchall() for table in tables}
+        nullable = {table: {row[1] for row in rows if not row[3]} for table, rows in table_info.items()}
         keys = {}
         for table in tables:
             grouped = {}
@@ -197,7 +297,7 @@ def selected_database(source, destination, keep, report=None, *, compact_assets=
             for rows in grouped.values():
                 rows.sort(key=lambda row: row[1])
                 parent = rows[0][2]
-                primary = [row[1] for row in sorted(db.execute(f'PRAGMA pool.table_info({q(parent)})'), key=lambda row: row[5]) if row[5]]
+                primary = [row[1] for row in sorted(table_info[parent], key=lambda row: row[5]) if row[5]]
                 columns = [(row[3], row[4] if row[4] is not None else primary[i]) for i, row in enumerate(rows)]
                 keys[table].append((parent, columns, rows[0][6]))
         compact_conditions = {}
@@ -205,15 +305,18 @@ def selected_database(source, destination, keep, report=None, *, compact_assets=
             # These are per-recipe entity pools which the legacy cascade left
             # complete. Select their roots up front; their language/range/type
             # children are then limited by the normal FK dependency walk.
-            selected_recipe = 'JOIN pool.recipe r ON r.id={recipe_id} JOIN wanted w ON w.uid=r.uid'
+            # Resolve textual UIDs only once. Repeating UID joins inside every
+            # entity-pool subquery is expensive on ARMv6; integer FK seeks use
+            # the prepared pool indexes directly.
+            selected_recipe = 'WHERE {recipe_id} IN (SELECT id FROM wanted_recipe_ids)'
             compact_conditions = {
                 'recipeGroup': (
                     's.id IN (SELECT x.recipeGroup_id FROM pool.recipe_recipeGroup x ' +
                     selected_recipe.format(recipe_id='x.recipe_id') + ') OR '
                     's.id IN (SELECT x.recipeGroup_id FROM pool.recipeStep x ' +
-                    selected_recipe.format(recipe_id='x.recipe_id') + ' WHERE x.recipeGroup_id IS NOT NULL) OR '
+                    selected_recipe.format(recipe_id='x.recipe_id') + ' AND x.recipeGroup_id IS NOT NULL) OR '
                     's.id IN (SELECT x.recipeGroup_id FROM pool.recipeIngredient x ' +
-                    selected_recipe.format(recipe_id='x.recipe_id') + ' WHERE x.recipeGroup_id IS NOT NULL)'),
+                    selected_recipe.format(recipe_id='x.recipe_id') + ' AND x.recipeGroup_id IS NOT NULL)'),
                 'guidedCreatedIngredientNotation': (
                     's.id IN (SELECT x.guidedCreatedIngredientNotation_id FROM pool.guidedCreatedIngredientStep x '
                     'JOIN pool.guidedStep g ON g.id=x.guidedStep_id '
@@ -270,23 +373,30 @@ def selected_database(source, destination, keep, report=None, *, compact_assets=
         actual = {row[0] for row in db.execute('SELECT uid FROM pool.recipe WHERE uid IN (SELECT uid FROM wanted)')}
         if actual != set(keep):
             raise ValueError('Ausgewaehltes Rezept fehlt im Cache.')
+        db.execute('CREATE TEMP TABLE wanted_recipe_ids(id INTEGER PRIMARY KEY)')
+        db.execute('INSERT INTO wanted_recipe_ids SELECT id FROM pool.recipe WHERE uid IN (SELECT uid FROM wanted)')
         for number, table in enumerate(order, 1):
             emit_progress(report, 'Auswahldatenbank schreiben', number, len(order), unit='Tabellen', detail=table)
             conditions = []
             if table == 'recipe':
-                conditions.append('s.uid IN (SELECT uid FROM wanted)')
+                conditions.append('s.id IN (SELECT id FROM wanted_recipe_ids)')
             elif table == 'recipeCategory':
                 conditions.append('s.id IN (SELECT rc.recipeCategory_id FROM pool.recipe_recipeCategory rc '
-                                  'JOIN pool.recipe r ON r.id=rc.recipe_id JOIN wanted w ON w.uid=r.uid)')
+                                  'WHERE rc.recipe_id IN (SELECT id FROM wanted_recipe_ids))')
             elif table == 'recipeRecentlySynced':
                 conditions.append('s.recipe_id IN (SELECT id FROM main.recipe)')
             if table in compact_conditions:
                 conditions.append('(' + compact_conditions[table] + ')')
             for parent, columns, _ in keys[table]:
                 if parent in affected:
-                    nulls = ' OR '.join('s.' + q(child) + ' IS NULL' for child, _ in columns)
-                    match = ' AND '.join('p.' + q(target) + '=s.' + q(child) for child, target in columns)
-                    conditions.append(f'({nulls} OR EXISTS (SELECT 1 FROM main.{q(parent)} p WHERE {match}))')
+                    nulls = ' OR '.join('s.' + q(child) + ' IS NULL' for child, _ in columns if child in nullable[table])
+                    children = ','.join('s.' + q(child) for child, _ in columns)
+                    targets = ','.join(q(target) for _, target in columns)
+                    operand = children if len(columns) == 1 else '(' + children + ')'
+                    match = f'{operand} IN (SELECT {targets} FROM main.{q(parent)})'
+                    # A redundant IS NULL branch on a NOT NULL FK can force
+                    # a whole-pool scan instead of a prepared integer-index seek.
+                    conditions.append(f'({nulls} OR {match})' if nulls else match)
             where = ' WHERE ' + ' AND '.join(conditions) if conditions else ''
             db.execute(f'INSERT INTO main.{q(table)} SELECT s.* FROM pool.{q(table)} s' + where)
         for kind, _, sql in schema:
@@ -299,9 +409,9 @@ def selected_database(source, destination, keep, report=None, *, compact_assets=
         removed_assets = prune_unused_recipe_materials(db) if compact_assets else set()
         if check_database:
             emit_progress(report, 'Auswahldatenbank pruefen')
-            if db.execute('PRAGMA foreign_key_check').fetchall():
+            if db.execute('PRAGMA main.foreign_key_check').fetchall():
                 raise ValueError('Auswahldatenbank enthaelt ungueltige Referenzen.')
-            if db.execute('PRAGMA integrity_check').fetchall() != [('ok',)]:
+            if db.execute('PRAGMA main.integrity_check').fetchall() != [('ok',)]:
                 raise ValueError('Auswahldatenbank ist nicht konsistent.')
         db.commit()
         if compact_assets:
@@ -318,7 +428,7 @@ def selected_database(source, destination, keep, report=None, *, compact_assets=
     return removed_assets
 
 
-def deletion_indexes(connection):
+def deletion_indexes(connection, *, prefix=None):
     """Temporary child-key indexes avoid repeated full scans during cascades.
 
     Keep existing indexes untouched. The additional ones are removed before
@@ -327,7 +437,7 @@ def deletion_indexes(connection):
     def quote(name):
         return '"' + name.replace('"', '""') + '"'
     created = []
-    prefix = 'rc_delete_' + uuid.uuid4().hex + '_'
+    prefix = (prefix or 'rc_delete_') + uuid.uuid4().hex + '_'
     tables = connection.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
     for (table,) in tables:
         foreign_keys = {}
@@ -469,9 +579,16 @@ def selection_fingerprint(sources):
 def read_selection_cache(root, selection_key, report=None):
     try:
         current = json.loads((root / 'current.json').read_text(encoding='utf-8'))['generation']
+        indexed = None
+        try:
+            indexed = json.loads((root / 'index.json').read_text())['selections'].get(selection_key)
+            if not isinstance(indexed, str) or not re.fullmatch(r'[a-f0-9]{32}', indexed):
+                indexed = None
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            pass
         candidates = [path for path in root.iterdir()
                       if path.is_dir() and re.fullmatch(r'[a-f0-9]{32}', path.name)]
-        candidates.sort(key=lambda path: (path.name != current, -path.stat().st_mtime_ns))
+        candidates.sort(key=lambda path: (path.name != indexed, path.name != current, -path.stat().st_mtime_ns))
         for cached in candidates:
             if cached.is_symlink():
                 continue
@@ -501,22 +618,27 @@ def read_selection_cache(root, selection_key, report=None):
         return None
 
 
-def read_selection_superset(root, wanted, converter_key):
+def read_selection_superset(root, wanted, converter_key, staged=None, alternates=None):
     """Return the smallest compatible prepared selection containing all wanted sources."""
     candidates = []
     try:
-        for cached in root.iterdir():
+        for cached in sorted(root.iterdir(), key=lambda p: p.stat().st_mtime_ns, reverse=True):
             if not cached.is_dir() or cached.is_symlink() or not re.fullmatch(r'[a-f0-9]{32}', cached.name):
                 continue
             manifest = json.loads((cached / 'manifest.json').read_text(encoding='utf-8'))
             sources = manifest.get('sources')
             if (manifest.get('version') != SELECTION_VERSION or
                     manifest.get('converterFingerprint') != converter_key or
-                    not isinstance(sources, dict) or
-                    any(sources.get(uid) != digest for uid, digest in wanted.items()) or
+                    not isinstance(sources, dict) or not wanted.keys() <= sources.keys() or
                     not (cached / 'export/ext.sdb').is_file()):
                 continue
+            different = {uid for uid, digest in wanted.items() if sources[uid] != digest}
+            if different and (staged is None or
+                    set(weekly_title_changes((cached, sources, None), staged, wanted, different, alternates)) != different):
+                continue
             candidates.append((len(sources), -cached.stat().st_mtime_ns, cached, manifest))
+            if len(sources) == len(wanted):
+                break
         if not candidates:
             return None
         _, _, cached, manifest = min(candidates, key=lambda item: (item[0], item[1], item[2].name))
@@ -549,8 +671,24 @@ def save_selection_cache(root, selection_key, export, summary, sources, pool_siz
         generations = [path for path in root.iterdir()
                        if path.is_dir() and re.fullmatch(r'[a-f0-9]{32}', path.name)]
         generations.sort(key=lambda path: path.stat().st_mtime_ns, reverse=True)
-        for path in generations[8:]:
+        limit = max(8, min(512, int(os.environ.get('RECIPETON_SELECTION_CACHE_LIMIT', '128'))))
+        retained = set()
+        for number, path in enumerate(generations):
+            # Keep recent/prewarmed variants, but never fill the SD card just
+            # to retain speculative images. Only disposable cache generations.
+            if number < 2 or (number < limit and shutil.disk_usage(root).free >= 1024**3):
+                retained.add(path.name)
+                continue
+            if path.is_symlink() or path.resolve().parent != root.resolve():
+                raise ValueError('Unsicheres Auswahl-Cache-Ziel; nicht loeschen.')
             shutil.rmtree(path)
+        try:
+            index = json.loads((root / 'index.json').read_text())['selections']
+            index = {key: value for key, value in index.items() if value in retained and re.fullmatch(r'[a-f0-9]{64}', key)}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            index = {}
+        index[selection_key] = destination.name
+        atomic_json(root / 'index.json', dict(version=1, selections=index))
         return destination
     finally:
         if stage.exists():
@@ -633,12 +771,78 @@ def read_cache(root, key, report=None, *, trusted=False):
         raise ValueError(f'Konvertierungs-Cache beschädigt; keine Veröffentlichung: {error}') from None
 
 
-def save_cache(root, key, book, sources, summary, report=None):
+def prune_pool_cache(root, key, report=None, *, keep=2):
+    """Keep current + one previous pool; retire older copies by atomic rename.
+
+    Only generated cache copies are disposable. Raw library sources, other
+    compiler generations, snapshots and published books are never touched.
+    """
+    root = root.resolve()
+    if root.name != '.conversion-cache' or keep < 2:
+        raise ValueError('Invalid cache retention target')
+    current = json.loads((root / 'current.json').read_text(encoding='utf-8'))['generation']
+    candidates = []
+    for path in root.iterdir():
+        if not re.fullmatch(r'[a-f0-9]{32}', path.name) or path.is_symlink() or not path.is_dir():
+            continue
+        if path.resolve().parent != root:
+            raise ValueError('Cache retention target escaped root')
+        try:
+            manifest = path / 'manifest.json'
+            if json.loads(manifest.read_text(encoding='utf-8'))['fingerprint'] == key:
+                candidates.append((manifest.stat().st_mtime_ns, path.name, path))
+        except (OSError, ValueError, KeyError):
+            continue  # Unknown/incomplete data is not automatically deleted.
+    retained = {current}
+    for _, name, _ in sorted(candidates, reverse=True):
+        if len(retained) < keep:
+            retained.add(name)
+    for _, name, path in candidates:
+        if name not in retained:
+            emit_progress(report, 'Alten berechneten Cache-Zwischenstand entfernen', detail=name)
+            trash = root.parent / '.conversion-retired'
+            trash.mkdir(exist_ok=True)
+            if trash.is_symlink() or trash.resolve().parent != root.parent:
+                raise ValueError('Invalid retired cache folder')
+            path.rename(trash / (name + '-' + uuid.uuid4().hex[:8]))
+
+
+def clean_retired_pool_cache(root, cancel=None):
+    """Remove only disposable retired generations, OUTSIDE the live cache lock."""
+    root = root.resolve()
+    trash = root.parent / '.conversion-retired'
+    if not trash.exists():
+        return
+    if trash.is_symlink() or trash.resolve().parent != root.parent:
+        raise ValueError('Invalid retired cache folder')
+    for path in trash.iterdir():
+        if cancel:
+            cancel()
+        if re.fullmatch(r'[a-f0-9]{32}-[a-f0-9]{8}', path.name) and not path.is_symlink() and path.is_dir():
+            if path.resolve().parent != trash.resolve():
+                raise ValueError('Retired cache target escaped root')
+            shutil.rmtree(path)
+
+
+def save_cache(root, key, book, sources, summary, report=None, *, consume=False):
     generation = uuid.uuid4().hex
     stage = root / (generation + '.part')
     stage.mkdir()
-    copy_tree(book / 'export', stage / 'export', report, 'Cache speichern: Assets')
-    copy_tree(book / 'recipe', stage / 'recipe', report, 'Cache speichern: Quellen')
+    for folder in ('export', 'recipe'):
+        phase = 'Cache speichern: Assets' if folder == 'export' else 'Cache speichern: Quellen'
+        emit_progress(report, phase)
+        if consume and (book / folder).stat().st_dev == stage.stat().st_dev:
+            (book / folder).rename(stage / folder)
+        else:
+            copy_tree(book / folder, stage / folder, report, phase)
+    # Storage-only accelerators in the immutable pool, not in the TM5 image.
+    # IN-based projection can seek these FK indexes instead of scanning every
+    # guided step in a 15,000-recipe library. Never modify the source database.
+    emit_progress(report, 'Vorbereitungs-Index erstellen')
+    with closing(sqlite3.connect(stage / 'export/ext.sdb')) as db, db:
+        deletion_indexes(db, prefix='rc_select_')
+        if db.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
+            raise ValueError('Vorbereitungs-Index ist nicht konsistent.')
     atomic_json(stage / 'summary.json', summary)
     manifest = dict(version=VERSION, fingerprint=key, sources=sources,
                     exports=export_hashes(stage, report, 'Gespeicherte Dateien pruefen'), summaryHash=file_hash(stage / 'summary.json'))
@@ -646,11 +850,12 @@ def save_cache(root, key, book, sources, summary, report=None):
     atomic_json(stage / 'manifest.json', manifest)
     stage.rename(root / generation)
     atomic_json(root / 'current.json', {'generation': generation})
+    prune_pool_cache(root, key, report)
     return root / generation
 
 
 def prepare_selection(workspace, book_name, data_root, converter, convert, verify, report, *,
-                      pool_only=False, source_hashes=None):
+                      pool_only=False, source_hashes=None, seed_root=None):
     """Return cache statistics; convert(root, name, reuse) is called at most once."""
     started = time.monotonic()
     profile = {}
@@ -666,8 +871,8 @@ def prepare_selection(workspace, book_name, data_root, converter, convert, verif
         if not pool_only:
             selection_started = time.monotonic()
             prepared = read_selection_cache(selection_root, selection_key, report)
-            if prepared is not None and not prepared[1].get('imageReady'):
-                key = fingerprint(converter)
+            if prepared is not None:
+                key = cached_fingerprint(converter, cache_root)
                 if prepared[1].get('converterFingerprint') != key:
                     prepared = None
             if prepared is not None:
@@ -694,10 +899,15 @@ def prepare_selection(workspace, book_name, data_root, converter, convert, verif
                 atomic_json(workspace / 'conversion-stats.json', stats)
                 return stats
         if key is None:
-            key = fingerprint(converter)
-        prepared_superset = None if pool_only else read_selection_superset(selection_root, wanted, key)
+            key = cached_fingerprint(converter, cache_root)
+        alternates = {}
+        prepared_superset = None if pool_only else read_selection_superset(selection_root, wanted, key, book / 'import', alternates)
         if prepared_superset is None:
             cached = read_cache(cache_root, key, report, trusted=True)
+            if cached is None and seed_root is not None:
+                if not pool_only:
+                    raise ValueError('Externer Start-Cache ist nur fuer isolierte Vorbereitung erlaubt.')
+                cached = read_cache(Path(seed_root), key, report, trusted=True)
             reported_pool_size = None
         else:
             prepared_book, prepared_manifest = prepared_superset
@@ -706,8 +916,13 @@ def prepare_selection(workspace, book_name, data_root, converter, convert, verif
         profile['cacheReadSeconds'] = round(time.monotonic() - started, 3)
         previous = cached[1] if cached else {}
         changed = {uid for uid, digest in wanted.items() if previous.get(uid) != digest}
+        presentation = {} if pool_only else weekly_title_changes(cached, book / 'import', wanted, changed, alternates)
+        changed.difference_update(presentation)
+        profile['weeklyTitleChanges'] = len(presentation)
+        if presentation:
+            report(f'{len(presentation)} Wochenmarkierung(en) direkt aus dem Cache; kein Java dafuer.')
         hits = len(wanted) - len(changed)
-        combined = dict(previous, **wanted)
+        combined = dict(previous, **{uid: digest for uid, digest in wanted.items() if uid not in presentation})
         pool_started = time.monotonic()
         if not changed:
             # A verified immutable cache can be read directly. Do not make an
@@ -741,7 +956,7 @@ def prepare_selection(workspace, book_name, data_root, converter, convert, verif
             if actual != combined:
                 raise ValueError('Konverter-Ergebnis stimmt nicht mit den geprüften Rezeptquellen überein.')
             summary = json.loads((full / (book_name + '.json')).read_text(encoding='utf-8'))
-            full = save_cache(cache_root, key, full, combined, summary, report)
+            full = save_cache(cache_root, key, full, combined, summary, report, consume=True)
         profile['poolSeconds'] = round(time.monotonic() - pool_started, 3)
         stats = dict(reused=hits, converted=len(changed),
                      cached=reported_pool_size if reported_pool_size is not None else len(combined))
@@ -779,10 +994,17 @@ def prepare_selection(workspace, book_name, data_root, converter, convert, verif
         # Only proven unreferenced recipe-owned photos were omitted above;
         # shared/category/theme assets and their references remain intact.
         selected_summary = [item for item in summary if item['uid'] in wanted]
+        if presentation:
+            emit_progress(report, 'Wochenmarkierungen und Sortierung setzen')
+            selected_summary = apply_weekly_titles(book / 'export/ext.sdb', presentation, selected_summary)
         atomic_json(book / (book_name + '.json'), selected_summary)
         (book / (book_name + '.lst')).write_text('\n'.join(sorted(item['title'] for item in selected_summary)), encoding='utf-8')
         profile['assemblySeconds'] = round(time.monotonic() - assembly_started, 3)
         profile['auditSeconds'] = 0.0
+        if presentation:
+            audit_started = time.monotonic()
+            verify(book, set(wanted))
+            profile['auditSeconds'] = round(time.monotonic() - audit_started, 3)
         profile['selectionCacheHit'] = False
         profile['selectionCacheBase'] = prepared_superset is not None
         prepared = save_selection_cache(selection_root, selection_key, book / 'export',

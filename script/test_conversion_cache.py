@@ -54,6 +54,11 @@ class ConversionCacheTest(unittest.TestCase):
                 connection.execute("INSERT INTO recipeDifficulty VALUES (0, 'test')")
                 connection.execute("INSERT INTO recipePrice VALUES (0, 'test')")
                 connection.execute("INSERT INTO recipeCategory VALUES (1, 'category', 1, 1, 3, 4)")
+                connection.execute("INSERT INTO country VALUES (1,'DE')")
+                connection.execute("INSERT INTO language VALUES (1,'de')")
+                connection.execute("INSERT INTO locale VALUES (1,1,1,1,2)")
+                connection.execute("INSERT INTO recipeLangAttribute VALUES (1,'title')")
+                connection.execute("INSERT INTO recipeLangAttribute VALUES (4,'background')")
             recipes = book / 'recipe'
             recipes.mkdir(exist_ok=True)
             photos = book / 'export/material/photo/150x150'
@@ -65,6 +70,10 @@ class ConversionCacheTest(unittest.TestCase):
                                    'version, createdts, lastchangedts, isDeleted) VALUES (?, ?, 2026, 1, 0, 1, 1, 0)',
                                    (path.stem, recipe['name']))
                 recipe_id = connection.execute('SELECT id FROM recipe WHERE uid=?', (path.stem,)).fetchone()[0]
+                title = recipe['name']
+                sort_key = '\x06F\x04' + title[2:] if title.startswith('- ') else title
+                connection.execute('INSERT INTO recipeLang VALUES (?,1,1,?,?)', (recipe_id, title, sort_key))
+                connection.execute('INSERT INTO recipeLang VALUES (?,4,1,?,?)', (recipe_id, 'Original background', 'background'))
                 connection.execute('INSERT INTO recipe_recipeCategory VALUES (?, 1)', (recipe_id,))
                 shutil.copy2(path.with_suffix('.jpg'), photos)
                 shutil.move(str(path.with_suffix('.jpg')), recipes)
@@ -100,6 +109,28 @@ class ConversionCacheTest(unittest.TestCase):
         self.assertEqual((original / 'export/ext.sdb').read_bytes(), original_db)
         self.assertTrue((subset / 'export/material/photo/150x150/shared.png').is_file())
 
+    def test_completed_image_is_not_reused_with_a_different_converter(self):
+        book, _ = self.prepare({'r1': 'Suppe'})
+        image = book / (book.name + '.iso')
+        image.write_bytes(b'fake verified ISO fixture')
+        store_selection_image(self.data, book.parent, image)
+        self.converter.write_bytes(b'compiler-v2')
+        _, stats = self.prepare({'r1': 'Suppe'})
+        self.assertEqual(stats['converted'], 1)
+        self.assertEqual(len(self.calls), 2)
+
+    def test_old_pool_copies_are_retired_without_deleting_library_or_published_books(self):
+        first, _ = self.prepare({'r1': 'Suppe'})
+        for recipes in ({'r1':'Suppe','r2':'Brot'}, {'r1':'Suppe','r2':'Brot','r3':'Kuchen'}):
+            self.prepare(recipes)
+        root = self.data / '.conversion-cache'
+        pools = [p for p in root.iterdir() if p.is_dir() and len(p.name) == 32]
+        self.assertEqual(len(pools), 2)
+        self.assertTrue(first.exists())
+        retired = list((self.data / '.conversion-retired').iterdir())
+        self.assertEqual(len(retired), 1)
+        self.assertTrue((retired[0] / 'recipe/r1.yaml').is_file())
+
     def test_new_and_changed_recipes_only_are_converted_and_preserve_other_ids(self):
         original, _ = self.prepare({'r1': 'Suppe', 'r2': 'Kuchen'})
         changed, stats = self.prepare({'r1': 'Andere Suppe', 'r2': 'Kuchen', 'r3': 'Brot'})
@@ -117,6 +148,147 @@ class ConversionCacheTest(unittest.TestCase):
         stats = prepare_selection(workspace, name, self.data, self.converter, self.convert, verify_export, lambda _: None)
         self.assertEqual(stats['converted'], 1)
         self.assertEqual(self.calls[-1], (True, ['r1']))
+
+    def test_week_marker_uses_cached_rows_without_java_or_copying_the_pool(self):
+        original, _ = self.prepare({'r1': 'Äpfel & Öl', 'r2': 'Kuchen'})
+        pointer = (self.data / '.conversion-cache/current.json').read_bytes()
+        cached, _, _ = read_cache(self.data / '.conversion-cache', fingerprint(self.converter))
+        before_db = file_hash(cached / 'export/ext.sdb')
+        before_source = (cached / 'recipe/r1.yaml').read_bytes()
+        with patch('conversion_cache.copy_tree', side_effect=AssertionError('must not copy entire pool')):
+            marked, stats = self.prepare({'r1': '- Äpfel & Öl', 'r2': 'Kuchen'})
+        self.assertEqual(stats, dict(reused=2, converted=0, cached=2))
+        self.assertEqual(len(self.calls), 1)
+        self.assertEqual((self.data / '.conversion-cache/current.json').read_bytes(), pointer)
+        self.assertEqual(file_hash(cached / 'export/ext.sdb'), before_db)
+        self.assertEqual((cached / 'recipe/r1.yaml').read_bytes(), before_source)
+        self.assertEqual(json.loads((marked.parent / 'conversion-profile.json').read_text())['weeklyTitleChanges'], 1)
+        with closing(sqlite3.connect(original / 'export/ext.sdb')) as a, closing(sqlite3.connect(marked / 'export/ext.sdb')) as b:
+            title = b.execute('SELECT text,sortKey FROM recipeLang WHERE recipe_id=1 AND recipeLangAttribute_id=1').fetchone()
+            self.assertEqual(title, ('- Äpfel & Öl', '\x06F\x04Äpfel & Öl'))
+            for table, condition in [('recipeLang', 'WHERE recipeLangAttribute_id=4'), ('recipe_recipeCategory', ''),
+                                     ('recipeStep', ''), ('recipeIngredient', ''), ('tmControl', '')]:
+                self.assertEqual(a.execute(f'SELECT * FROM {table} {condition}').fetchall(),
+                                 b.execute(f'SELECT * FROM {table} {condition}').fetchall(), table)
+        self.assertEqual(verify_export(marked, {'r1', 'r2'}), 0)
+        again, stats = self.prepare({'r1': '- Äpfel & Öl', 'r2': 'Kuchen'})
+        self.assertEqual(stats['converted'], 0)
+        self.assertEqual(len(self.calls), 1)
+
+    def test_marker_removal_from_a_legacy_marked_pool_is_fast_and_preserves_binary_sort_keys(self):
+        self.prepare({'r1': '- Suppe'})
+        cached, _, _ = read_cache(self.data / '.conversion-cache', fingerprint(self.converter))
+        with closing(sqlite3.connect(cached / 'export/ext.sdb')) as db, db:
+            db.execute('UPDATE recipeLang SET sortKey=? WHERE recipeLangAttribute_id=1', (b'\x06F\x04\xffsuffix',))
+        with patch('conversion_cache.read_selection_superset', return_value=None):
+            restored, stats = self.prepare({'r1': 'Suppe'})
+        self.assertEqual(stats['converted'], 0)
+        self.assertEqual(len(self.calls), 1)
+        with closing(sqlite3.connect(restored / 'export/ext.sdb')) as db:
+            self.assertEqual(db.execute('SELECT text,sortKey FROM recipeLang WHERE recipeLangAttribute_id=1').fetchone(),
+                             ('Suppe', b'\xffsuffix'))
+
+    def test_marker_plus_new_recipe_only_converts_the_new_recipe(self):
+        self.prepare({'r1': 'Suppe', 'r2': 'Kuchen'})
+        result, stats = self.prepare({'r1': '- Suppe', 'r2': 'Kuchen', 'r3': 'Brot'})
+        self.assertEqual(stats, dict(reused=2, converted=1, cached=3))
+        self.assertEqual(self.calls[-1], (True, ['r3']))
+        self.assertEqual(verify_export(result, {'r1', 'r2', 'r3'}), 0)
+        cached, _, _ = read_cache(self.data / '.conversion-cache', fingerprint(self.converter))
+        self.assertEqual(json.loads((cached / 'recipe/r1.yaml').read_text())['name'], 'Suppe')
+
+    def test_marker_does_not_hide_photo_or_instruction_changes(self):
+        self.prepare({'r1': 'Suppe'})
+        workspace, name = self.stage({'r1': '- Suppe'})
+        path = workspace / name / 'import/r1.yaml'
+        recipe = json.loads(path.read_text())
+        recipe['recipeSections'][0]['instructions'] = ['Salz und Wasser bereitstellen.']
+        path.write_text(json.dumps(recipe))
+        stats = prepare_selection(workspace, name, self.data, self.converter, self.convert, verify_export, lambda _: None)
+        self.assertEqual(stats['converted'], 1)
+        workspace, name = self.stage({'r1': 'Suppe'})
+        (workspace / name / 'import/r1.jpg').write_bytes(b'\xff\xd8\xffdifferent')
+        stats = prepare_selection(workspace, name, self.data, self.converter, self.convert, verify_export, lambda _: None)
+        self.assertEqual(stats['converted'], 1)
+
+    def test_bad_marker_sort_metadata_fails_without_committing_selection_cache(self):
+        self.prepare({'r1': '- Suppe'})
+        pointer = (self.data / '.selection-cache/current.json').read_bytes()
+        cached, _, _ = read_cache(self.data / '.conversion-cache', fingerprint(self.converter))
+        with closing(sqlite3.connect(cached / 'export/ext.sdb')) as db, db:
+            db.execute("UPDATE recipeLang SET sortKey='wrong' WHERE recipeLangAttribute_id=1")
+        with patch('conversion_cache.read_selection_superset', return_value=None):
+            with self.assertRaisesRegex(ValueError, 'Sortierschluessel'):
+                self.prepare({'r1': 'Suppe'})
+        self.assertEqual((self.data / '.selection-cache/current.json').read_bytes(), pointer)
+        self.assertEqual(len(self.calls), 1)
+
+    def test_isolated_benchmark_never_calls_java_or_changes_original_cache(self):
+        from benchmark_cached_selection import benchmark
+        from contextlib import redirect_stdout
+        from io import StringIO
+        self.prepare({'r1': 'Suppe', 'r2': 'Kuchen'})
+        pointer = (self.data / '.conversion-cache/current.json').read_bytes()
+        with redirect_stdout(StringIO()):
+            results = benchmark(self.data, self.root / 'benchmark', self.converter)
+        self.assertEqual([row['case'] for row in results], ['baseline', 'weekly-toggle', 'repeat-weekly', 'remove-one'])
+        self.assertTrue(all(row['converted'] == 0 for row in results))
+        self.assertEqual((self.data / '.conversion-cache/current.json').read_bytes(), pointer)
+        self.assertEqual(len(self.calls), 1)
+        with self.assertRaisesRegex(ValueError, 'NEW output'):
+            benchmark(self.data, self.data / 'nested', self.converter)
+
+    def test_week_marker_reuses_small_prepared_selection_without_reading_full_pool(self):
+        self.prepare({'r1': 'Suppe', 'r2': 'Kuchen'})
+        with patch('conversion_cache.read_cache', side_effect=AssertionError('must use prepared selection')):
+            _, stats = self.prepare({'r1': '- Suppe', 'r2': 'Kuchen'})
+        self.assertEqual(stats['converted'], 0)
+        self.assertEqual(len(self.calls), 1)
+
+    def test_week_marker_preserves_unicode_whitespace_like_java_trim(self):
+        self.prepare({'r1': '\u00a0Suppe\u00a0'})
+        result, stats = self.prepare({'r1': '- \u00a0Suppe\u00a0'})
+        self.assertEqual(stats['converted'], 0)
+        with closing(sqlite3.connect(result / 'export/ext.sdb')) as db:
+            self.assertEqual(db.execute('SELECT originalTitle FROM recipe').fetchone()[0], '- \u00a0Suppe\u00a0')
+
+    def test_prewarmed_selections_are_indexed_and_more_than_eight_are_retained(self):
+        recipes = {f'r{i}': f'Suppe {i}' for i in range(4)}
+        # Fixtures may live on a small RAM disk; capacity is a separate policy.
+        with patch('conversion_cache.shutil.disk_usage', return_value=Mock(free=8*1024**3)):
+            self.prepare(recipes)
+            for mask in range(1, 10):
+                self.prepare({uid: ('- ' if mask & (1 << i) else '') + title
+                              for i, (uid, title) in enumerate(recipes.items())})
+        cache = self.data / '.selection-cache'
+        index = json.loads((cache / 'index.json').read_text())['selections']
+        self.assertEqual(len(index), 10)
+        self.assertEqual(len(self.calls), 1)
+        with patch('conversion_cache.selected_database', side_effect=AssertionError('indexed selection should be reused')):
+            self.prepare(recipes)
+
+    def test_configured_selection_limit_bounds_prewarming(self):
+        recipes = {f'r{i}': f'Suppe {i}' for i in range(4)}
+        self.prepare(recipes)
+        with patch.dict(os.environ, {'RECIPETON_SELECTION_CACHE_LIMIT': '8'}), \
+                patch('conversion_cache.shutil.disk_usage', return_value=Mock(free=8*1024**3)):
+            for mask in range(1, 10):
+                self.prepare({uid: ('- ' if mask & (1 << i) else '') + title
+                              for i, (uid, title) in enumerate(recipes.items())})
+        self.assertEqual(len(json.loads((self.data / '.selection-cache/index.json').read_text())['selections']), 8)
+
+    @unittest.skipUnless(os.name == 'posix', 'Fingerprint receipts use Unix ctime')
+    def test_converter_receipt_detects_same_size_write_with_restored_mtime(self):
+        from conversion_cache import cached_fingerprint
+        root = self.data / '.conversion-cache'
+        root.mkdir()
+        original = cached_fingerprint(self.converter, root)
+        with patch('conversion_cache.file_hash', side_effect=AssertionError('unchanged binary must not be rehashed')):
+            self.assertEqual(cached_fingerprint(self.converter, root), original)
+        info = self.converter.stat()
+        self.converter.write_bytes(b'compiler-v2')
+        os.utime(self.converter, ns=(info.st_atime_ns, info.st_mtime_ns))
+        self.assertNotEqual(cached_fingerprint(self.converter, root), original)
 
     def test_api_null_fields_and_non_null_java_staging_have_the_same_hash(self):
         workspace, name = self.stage({'r1': 'Suppe'})
@@ -161,7 +333,8 @@ class ConversionCacheTest(unittest.TestCase):
 
     def test_direct_selection_matches_cascades_for_every_table_and_preserves_source(self):
         original, _ = self.prepare({'r1': 'Suppe', 'r2': 'Kuchen'})
-        source = original / 'export/ext.sdb'
+        pool, _, _ = read_cache(self.data / '.conversion-cache', fingerprint(self.converter))
+        source = pool / 'export/ext.sdb'
         with closing(sqlite3.connect(source)) as db, db:
             ids = dict(db.execute('SELECT uid,id FROM recipe'))
             db.execute("INSERT INTO recipePathType VALUES (1,'test')")
@@ -179,8 +352,8 @@ class ConversionCacheTest(unittest.TestCase):
             restrict_database(legacy, keep, categories=True)
             selected_database(source, direct, keep)
             with closing(sqlite3.connect(legacy)) as a, closing(sqlite3.connect(direct)) as b:
-                self.assertEqual(a.execute('SELECT type,name,sql FROM sqlite_master ORDER BY type,name').fetchall(),
-                                 b.execute('SELECT type,name,sql FROM sqlite_master ORDER BY type,name').fetchall())
+                schema = "SELECT type,name,sql FROM sqlite_master WHERE name NOT LIKE 'rc_select_%' ORDER BY type,name"
+                self.assertEqual(a.execute(schema).fetchall(), b.execute(schema).fetchall())
                 for (table,) in a.execute("SELECT name FROM sqlite_master WHERE type='table'"):
                     query = f'SELECT * FROM "{table}"'
                     self.assertCountEqual(a.execute(query).fetchall(), b.execute(query).fetchall(), table)

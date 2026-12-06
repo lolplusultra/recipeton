@@ -361,6 +361,128 @@ class SelectionServiceTest {
         } finally { restored.shutdown(); }
     }
 
+    @Test void weekPersistsSeparatelyAndCombinesWithoutPublishing() throws Exception {
+        selection.week("r2", true); selection.week("r2", true);
+        assertThat((Set<String>) selection.status().get("weekIds")).containsExactly("r2");
+        assertThat((List<String>) selection.status().get("selectedIds")).containsExactly("r1");
+        assertThat((List<?>) selection.status().get("favoriteIds")).isEmpty();
+        assertThat((List<String>) selection.status().get("publishIds")).containsExactly("r2", "r1");
+        assertThat((List<?>) selection.library("Kuchen", "week", false, 0, 24).get("items")).hasSize(1);
+        FakeSelection restored = new FakeSelection();
+        try { restored.initialize(); assertThat(restored.status().get("weekIds")).isEqualTo(Collections.singleton("r2")); }
+        finally { restored.shutdown(); }
+        verify(cookbooks, never()).doPublish(anyString());
+    }
+
+    @Test void publicationCombinesWeekAndCurrentOnceAndOnlyMarksPublicationCopy() throws Exception {
+        String original = Files.readString(source.resolve("recipe/r1.yaml"));
+        selection.select("r2", true);
+        selection.week("r1", true);
+        selection.startUpdate(true);
+        await().atMost(5, TimeUnit.SECONDS).until(() -> !job().running);
+        assertThat(job().status).isEqualTo("complete");
+        assertThat(job().recipeCount).isEqualTo(2);
+        assertThat(selection.builtIds).containsExactly("r1", "r2");
+        Path publication = config.getDataRootPath().resolve(job().id).resolve("import");
+        assertThat(definitions.read(publication.resolve("r1.yaml")).getName()).isEqualTo("- Suppe");
+        assertThat(definitions.read(publication.resolve("r2.yaml")).getName()).isEqualTo("Kuchen");
+        assertThat(Files.readString(source.resolve("recipe/r1.yaml"))).isEqualTo(original);
+        assertThat(selection.editor("r1").name).isEqualTo("Suppe");
+        assertThat(selection.status().get("dirty")).isEqualTo(false);
+        assertThat((List<SelectionService.Entry>) selection.library("", "active", false, 0, 24).get("items"))
+                .extracting(entry -> entry.name).containsExactly("- Suppe", "Kuchen");
+    }
+
+    @Test void sameRecipeIdsStillNeedUpdateWhenWeeklyMarkerChanges() throws Exception {
+        selection.week("r1", true);
+        assertThat(selection.status().get("dirty")).isEqualTo(true);
+        selection.startUpdate(true);
+        await().atMost(5, TimeUnit.SECONDS).until(() -> !job().running);
+        selection.week("r1", false);
+        assertThat((List<String>) selection.status().get("selectedIds")).containsExactly("r1");
+        assertThat((List<String>) selection.status().get("publishIds")).containsExactly("r1");
+        assertThat(selection.status().get("dirty")).isEqualTo(true);
+        selection.startUpdate(true);
+        await().atMost(5, TimeUnit.SECONDS).until(() -> !job().running);
+        assertThat(definitions.read(config.getDataRootPath().resolve(job().id).resolve("import/r1.yaml")).getName()).isEqualTo("Suppe");
+        assertThat(selection.status().get("dirty")).isEqualTo(false);
+    }
+
+    @Test void weeklyOnlySelectionIsPublishedAndRequiresTheBuilder() throws Exception {
+        selection.select("r1", false); selection.week("r2", true);
+        Files.delete(config.getSelectionBuilderScript());
+        assertThatThrownBy(() -> selection.startUpdate(true)).isInstanceOf(ResponseStatusException.class);
+        Files.writeString(config.getSelectionBuilderScript(), "fixture");
+        selection.startUpdate(true);
+        await().atMost(5, TimeUnit.SECONDS).until(() -> !job().running);
+        assertThat(selection.builtIds).containsExactly("r2");
+        verify(cookbooks, never()).doUnpublish();
+        assertThat(selection.status().get("dirty")).isEqualTo(false);
+    }
+
+    @Test void weeklyChangesDuringBuildDoNotAlterSnapshotOrLosePendingChanges() throws Exception {
+        selection.week("r2", true); selection.block = true;
+        selection.startUpdate(true);
+        assertThat(selection.entered.await(5, TimeUnit.SECONDS)).isTrue();
+        selection.week("r2", false); selection.week("r1", true);
+        selection.release.countDown();
+        await().atMost(5, TimeUnit.SECONDS).until(() -> !job().running);
+        Path publication = config.getDataRootPath().resolve(job().id).resolve("import");
+        assertThat(definitions.read(publication.resolve("r2.yaml")).getName()).isEqualTo("- Kuchen");
+        assertThat(definitions.read(publication.resolve("r1.yaml")).getName()).isEqualTo("Suppe");
+        assertThat(selection.status().get("dirty")).isEqualTo(true);
+        SelectionService.SavedState persisted = json.readValue(config.getDataRootPath().resolve(".selection.json").toFile(), SelectionService.SavedState.class);
+        assertThat(persisted.publishedWeekIds).containsExactly("r2");
+        assertThat(persisted.week).extracting(SelectionService.Ref::getRecipeId).containsExactly("r1");
+    }
+
+    @Test void weeklyPersonalEditsRemainIndependentOfTheTitleMarker() throws Exception {
+        selection.week("r2", true);
+        RecipeEditor.Document draft = selection.editor("r2"); draft.name = "Mein Kuchen";
+        selection.saveEdit("r2", draft);
+        selection.startUpdate(true);
+        await().atMost(5, TimeUnit.SECONDS).until(() -> !job().running);
+        assertThat(definitions.read(config.getDataRootPath().resolve(job().id).resolve("import/r2.yaml")).getName()).isEqualTo("- Mein Kuchen");
+        assertThat(selection.editor("r2").name).isEqualTo("Mein Kuchen");
+        assertThat(selection.status().get("dirty")).isEqualTo(false);
+        draft = selection.editor("r2"); draft.name = "Neuer Kuchen";
+        selection.saveEdit("r2", draft);
+        assertThat(selection.status().get("dirty")).isEqualTo(true);
+    }
+
+    @Test void missingWeeklySourceCanBeRemovedAndUnsupportedSourceCannotBeAdded() throws Exception {
+        selection.week("r2", true);
+        Files.delete(config.getDataRootPath().resolve("Library/recipe/r2.jpg"));
+        selection.week("r2", false);
+        assertThat((Set<?>) selection.status().get("weekIds")).isEmpty();
+        assertThatThrownBy(() -> selection.week("r2", true)).isInstanceOf(IOException.class);
+        assertThatThrownBy(() -> selection.week("../bad", true)).isInstanceOf(ResponseStatusException.class);
+        Path original = source.resolve("recipe/r1.yaml");
+        Files.writeString(original, Files.readString(original).replace("TM5", "TM6"));
+        assertThatThrownBy(() -> selection.week("r1", true)).isInstanceOf(ResponseStatusException.class);
+        verify(cookbooks, never()).doPublish(anyString());
+    }
+
+    @Test void legacyWeeklyStateMigratesAndCorruptedWeekIsNotOverwritten() throws Exception {
+        Path path = config.getDataRootPath().resolve(".selection.json");
+        SelectionService.SavedState state = json.readValue(path.toFile(), SelectionService.SavedState.class);
+        state.week = null; state.publishedWeekIds = null; json.writeValue(path.toFile(), state);
+        FakeSelection restored = new FakeSelection();
+        try {
+            restored.initialize();
+            assertThat((Set<?>) restored.status().get("weekIds")).isEmpty();
+            assertThat((List<String>) restored.status().get("selectedIds")).containsExactly("r1");
+            assertThat(restored.status().get("dirty")).isEqualTo(false);
+        } finally { restored.shutdown(); }
+        state = json.readValue(path.toFile(), SelectionService.SavedState.class);
+        state.week = Arrays.asList(new SelectionService.Ref("Source", "r1"), new SelectionService.Ref("Source", "r1"));
+        json.writeValue(path.toFile(), state); String corrupt = Files.readString(path);
+        FakeSelection invalid = new FakeSelection();
+        try { assertThatThrownBy(invalid::initialize).isInstanceOf(IOException.class); }
+        finally { invalid.shutdown(); }
+        assertThat(Files.readString(path)).isEqualTo(corrupt);
+    }
+
     void saveFailedJobFixture(Path file) throws IOException {
         SelectionService.SavedState state = json.readValue(file.toFile(), SelectionService.SavedState.class);
         state.job.id = "Source"; state.job.status = "failed"; state.job.running = false; state.job.recipeCount = 1;
@@ -381,7 +503,9 @@ class SelectionServiceTest {
                 builtIds = paths.filter(p -> p.toString().endsWith(".yaml")).map(p -> p.getFileName().toString().replace(".yaml", "")).sorted().collect(Collectors.toList());
             }
             Files.writeString(book.resolve(bookName + ".iso"), "fixture");
-            json.writeValue(book.resolve(bookName + ".json").toFile(), builtIds.stream().map(id -> summary(id, id)).collect(Collectors.toList()));
+            List<CookbookService.RecipeSummary> summaries = new ArrayList<>();
+            for (String id : builtIds) summaries.add(summary(id, definitions.read(book.resolve("import").resolve(id + ".yaml")).getName()));
+            json.writeValue(book.resolve(bookName + ".json").toFile(), summaries);
             Files.writeString(workspace.resolve("progress.json"), "{\"status\":\"built\"}");
         }
     }
