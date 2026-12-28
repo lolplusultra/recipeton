@@ -14,6 +14,11 @@ Review every recipe before selecting it: quantities, model, accessories, speed,
 time, temperature and reverse rotation. Format checks do not prove cooking safety.
 Never leave a running appliance unattended or bypass its interlocks.
 
+## AI usage
+As newer AI models are overly restrictive when it comes to modifying your own hardware for private use:
+GPT 5.6 Sol was really helpful to my needs
+It was also able to generate a cookiedoo crawler from the original project.
+
 ## Which TM5 version?
 
 **Target TM5 2.3 or 2.4.** The original team reports support through **2.4**
@@ -230,10 +235,12 @@ with home `/home/recipeton`, and a Zero-family board. Keep the puck **disconnect
    Startup on an original Zero can take several minutes. Do not port-forward
    the service or expose it directly to the internet. Read-only API content is
    not individually authenticated; the localhost/SSH boundary is intentional.
-7. Publication additionally needs your **lawfully obtained, compatible private
-   media key and base image** in `~/recipeton/tmdata/shared/` as `key.hex` (hex text)
-   and `empty.iso`. They are not included or downloaded. Independently verify
-   provenance/integrity first, then record a checksum as the `recipeton` user:
+7. Publication additionally needs your  generated media key and base image in `~/recipeton/tmdata/shared/` as `key.hex` (hex text)
+   and `empty.iso`. They are not included or downloaded. 
+   For key.hex you will need to read https://www.synacktiv.com/en/publications/let-me-cook-you-a-vulnerability-exploiting-the-thermomix-tm5
+   The plain text of act_key is needed.
+   For empty.iso it can be found in the original project in step 5: https://www.reddit.com/r/thermopwn/comments/lgsu9k/recipe_tool_recipeton/
+   Independently verify provenance/integrity first, then record a checksum as the `recipeton` user:
 
    ```sh
    cd /home/recipeton/recipeton/tmdata/shared
