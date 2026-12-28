@@ -59,18 +59,31 @@ class GuidedIngredientImportTest extends AbstractIntegrationTest {
 
             var weighing = jdbc.queryForList("""
                     SELECT i.guidedIngredientStepWeighingAttribute_id AS scale,
-                           l.text AS instruction, amount.amount AS amount, amount.rangeType_id AS rangeType
+                           text.guidedIngredientStepTextAttribute_id AS textType,
+                           text.isPredefined AS predefined, unit.text AS unit,
+                           amount.amount AS amount, amount.rangeType_id AS rangeType
                     FROM recipeStep s JOIN guidedStep g ON g.recipeStep_id=s.id
                     JOIN guidedIngredientStepIngredient i ON i.guidedIngredientStep_id=g.id
-                    JOIN guidedIngredientStepTextLang l ON l.guidedIngredientStepText_id=i.guidedIngredientStepText_id
+                    JOIN guidedIngredientStepText text ON text.id=i.guidedIngredientStepText_id
+                    JOIN ingredientNotationLang ingredient ON ingredient.ingredientNotation_id=i.ingredientNotation_id
+                      AND ingredient.ingredientNotationLangAttribute_id=1
+                    JOIN unitNotationLang unit ON unit.unitNotation_id=i.unitNotation_id
+                      AND unit.unitNotationLangAttribute_id=1 AND unit.locale_id=ingredient.locale_id
                     JOIN guidedIngredientStepIngredientAmountRange amount
                       ON amount.guidedIngredientStep_id=i.guidedIngredientStep_id
                       AND amount.recipeStep_id=i.recipeStep_id AND amount.recipeIngredient_id=i.recipeIngredient_id
-                    WHERE s.recipe_id=? AND l.text='Reis einwiegen'
+                    WHERE s.recipe_id=? AND ingredient.text='Langkornreis'
                     ORDER BY amount.rangeType_id
                     """, recipeId);
             assertThat(weighing).as("real weighing step, with the original amount range: %s", uid).hasSize(2);
-            assertThat(weighing).allSatisfy(row -> assertThat(((Number) row.get("scale")).intValue()).isEqualTo(1));
+            assertThat(weighing).allSatisfy(row -> {
+                assertThat(((Number) row.get("scale")).intValue()).isEqualTo(1);
+                // Use the ordinary ingredient/amount screen, just like weighing oil.
+                // A custom WEIGHT_OUTSIDE explanation is a different screen layout.
+                assertThat(((Number) row.get("textType")).intValue()).isEqualTo(1);
+                assertThat(((Number) row.get("predefined")).intValue()).isEqualTo(1);
+                assertThat(row.get("unit")).isEqualTo("g");
+            });
             assertThat(((Number) weighing.get(0).get("amount")).doubleValue()).isEqualTo(60);
             assertThat(((Number) weighing.get(1).get("amount")).doubleValue()).isEqualTo(280);
         }

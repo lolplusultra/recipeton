@@ -146,7 +146,9 @@ public class RecipeImportService {
 
             if (ria.isTagPresent(DO_WEIGH)) {
                 log.debug("create recipeSectionSubStep ingredientWeighInMain term={}", recipeTerm);
-                GuidedIngredientStepText persistedGuidedIngredientStepText = guidedIngredientStepService.getPersistedGuidedIngredientStepText(GuidedIngredientStepTextAttribute.Enum.WEIGHT_OUTSIDE, false, explanationText, locale);
+                // Use the ordinary ingredient/amount layout, as for other additions
+                // into the appliance. Keep custom explanations for weighing on top.
+                GuidedIngredientStepText persistedGuidedIngredientStepText = guidedIngredientStepService.getPersistedGuidedIngredientStepText(GuidedIngredientStepTextAttribute.Enum.PLACE);
 
                 RecipeIngredient recipeIngredient = recipeIngredients.computeIfAbsent(recipeTerm.getIngredient(), r -> createRecipeIngredient(r, recipeGroup, locale));
                 return guidedIngredientStepService.createGuidedStepIngredient(recipeIngredient, recipeTerm.getMagnitudeFromValue(), recipeTerm.getMagnitudeToValue(), persistedGuidedIngredientStepText, weighingAttribute);
