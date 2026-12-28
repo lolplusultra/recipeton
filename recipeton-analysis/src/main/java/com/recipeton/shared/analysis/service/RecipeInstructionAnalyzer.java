@@ -266,7 +266,7 @@ public class RecipeInstructionAnalyzer {
                                             .filter(t -> t instanceof RecipeDataTerm)
                                             .map(t -> (RecipeDataTerm) t)
                                             .filter(t -> t.getType().equals(RecipeDataTerm.RecipeDataTermType.INGREDIENT))
-                                            .filter(t -> ria.streamRecipeIngredientTerms().noneMatch(rit -> rit.isConclusive() && rit.getOverlap(t) > MAX_ALLOWED_OVERLAP))
+                                            .filter(t -> ria.streamRecipeIngredientTerms().noneMatch(rit -> isIngredientEstimateCovered(t, rit)))
                                             .collect(Collectors.toList());
 
                             unmatchedIngredientDataTerms.forEach(
@@ -294,6 +294,17 @@ public class RecipeInstructionAnalyzer {
         // ADD SANITY WARNING IF  PLACE OR ADD STEPS DO NOT CONTAIN ANY CONCLUSIVE TERMS!!!!
 
         return recipeInstructionAnalyses;
+    }
+
+    private boolean isIngredientEstimateCovered(RecipeDataTerm estimate, RecipeIngredientTerm matched) {
+        if (!matched.isConclusive()) {
+            return false;
+        }
+        int overlap = matched.getOverlap(estimate);
+        // Öl and Ei cannot exceed the fuzzy overlap margin. The estimate can
+        // also include a trailing space before the location or addition verb.
+        return overlap > MAX_ALLOWED_OVERLAP || overlap > 0
+                && matched.getMatch().getText().strip().equals(estimate.getMatch().getText().strip());
     }
 
     public void applyScores(List<RecipeInstructionAnalysis> recipeInstructionAnalyses) {

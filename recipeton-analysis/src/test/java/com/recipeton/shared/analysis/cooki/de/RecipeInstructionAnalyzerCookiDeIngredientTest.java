@@ -8,9 +8,77 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.recipeton.shared.analysis.domain.RecipeInstructionTag.*;
 
 class RecipeInstructionAnalyzerCookiDeIngredientTest implements RecipetonAnalyzerTestAssertTrait {
     private final RecipeAnalyzerCookiDeConfiguration configuration = new RecipeAnalyzerCookiDeConfiguration();
+
+    @Test
+    void shortOilAliasDoesNotCreateAnAdditionalUnquantifiedIngredient() {
+        var ingredients = createRecipeIngredientAnalyses(configuration,
+                "800 g Wasser", "1 TL Salz", "15 g Olivenöl (optional)");
+        var steps = createRecipeInstructionAnalyzer(configuration).analyze(
+                List.of("Wasser, Salz und Öl in den Mixtopf geben."), ingredients);
+        assertThat(steps).hasSize(1);
+        assertThat(steps.get(0).streamRecipeIngredientTerms().filter(term -> term.isConclusive()))
+                .as("ingredient matches: %s", steps.get(0).streamRecipeIngredientTerms().map(term -> term.getMatch()).toList())
+                .hasSize(3)
+                .allSatisfy(term -> assertThat(term.isDetachedMatch()).isFalse());
+        assertThat(steps.get(0).isTagPresent(IS_INGREDIENT_POTENTIAL_MISMATCH)).isFalse();
+    }
+
+    @Test
+    void shortEggNameDoesNotCreateAnAdditionalIngredientButUnknownOilStillDoes() {
+        var ingredients = createRecipeIngredientAnalyses(configuration, "1 Ei");
+        var steps = createRecipeInstructionAnalyzer(configuration).analyze(
+                List.of("Ei und Öl in den Mixtopf geben."), ingredients);
+        assertThat(steps.get(0).streamRecipeIngredientTerms().filter(term -> term.isConclusive()))
+                .hasSize(2);
+        assertThat(steps.get(0).streamRecipeIngredientTerms().filter(term -> term.isDetachedMatch()))
+                .singleElement().satisfies(term -> assertThat(term.getIngredient().getIngredientNotation()).isEqualTo("Öl"));
+        assertThat(steps.get(0).isTagPresent(IS_INGREDIENT_POTENTIAL_MISMATCH)).isTrue();
+    }
+
+    @Test
+    void weighingAfterInsertingBasketKeepsTheRiceAmountAndMixingBowlContext() {
+        var ingredients = createRecipeIngredientAnalyses(configuration, "800 g Wasser", "60 - 280 g Langkornreis");
+        var steps = createRecipeInstructionAnalyzer(configuration).analyze(List.of(
+                "Wasser in den Mixtopf geben.", "Gareinsatz einhängen.",
+                "Reis einwiegen.", "Reis auf einen Teller geben."), ingredients);
+        var weighing = steps.stream().filter(step -> step.getText().equals("Reis einwiegen")).findFirst().orElseThrow();
+        assertThat(weighing.isTagPresent(DO_WEIGH)).isTrue();
+        assertThat(weighing.isTagPresent(FOCUS_MAIN)).isTrue();
+        assertThat(weighing.streamRecipeIngredientTerms().filter(term -> term.isConclusive()))
+                .singleElement().satisfies(term -> {
+                    assertThat(term.isDetachedMatch()).isFalse();
+                    assertThat(term.getIngredient().isWeighted()).isTrue();
+                    assertThat(term.getMagnitudeFromValue()).isEqualByComparingTo("60");
+                    assertThat(term.getMagnitudeToValue()).isEqualByComparingTo("280");
+                });
+        assertThat(steps.get(steps.size() - 1).streamRecipeIngredientTerms().filter(term -> term.isConclusive())).isEmpty();
+        assertThat(steps.get(steps.size() - 1).isTagPresent(FOCUS_EXTERNAL)).isTrue();
+    }
+
+    @Test
+    void weighingWithoutAnyKnownLocationDoesNotInventAMixingBowlContext() {
+        var ingredients = createRecipeIngredientAnalyses(configuration, "100 g Reis");
+        var steps = createRecipeInstructionAnalyzer(configuration).analyze(List.of("Reis einwiegen."), ingredients);
+        assertThat(steps.get(0).isTagPresent(DO_WEIGH)).isTrue();
+        assertThat(steps.get(0).isTagsAnyPresent(FOCUS_MAIN, FOCUS_ON_TOP)).isFalse();
+    }
+
+    @Test
+    void explicitExternalWeighingAndExternalContextNeverInheritAnOlderMixingBowl() {
+        var ingredients = createRecipeIngredientAnalyses(configuration, "800 g Wasser", "100 g Reis", "20 g Zucker");
+        var steps = createRecipeInstructionAnalyzer(configuration).analyze(List.of(
+                "Wasser in den Mixtopf geben.", "Reis in eine Servierschüssel einwiegen.",
+                "Zucker einwiegen."), ingredients);
+        assertThat(steps.get(1).isTagPresent(FOCUS_EXTERNAL)).isTrue();
+        for (var step : steps.subList(1, steps.size())) {
+            assertThat(step.isTagPresent(DO_WEIGH)).isTrue();
+            assertThat(step.isTagsAnyPresent(FOCUS_MAIN, FOCUS_ON_TOP)).isFalse();
+        }
+    }
 
     @Test
     void commonShortNamesReferToTheirUnambiguousOriginalIngredient() {

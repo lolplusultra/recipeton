@@ -51,6 +51,9 @@ public class IngredientWeighPlacementPropagationAnalysisFilter implements Recipe
             addTerm(recipeInstructionAnalysis, FOCUS_ON_TOP);
             return recipeInstructionAnalysis;
         }
+        if (recipeInstructionAnalysis.isTagPresent(FOCUS_UNDEFINED)) {
+            return recipeInstructionAnalysis;
+        }
 
         while (prev != null) {
             if (prev.isTagPresent(FOCUS_ON_TOP)) {
@@ -58,7 +61,14 @@ public class IngredientWeighPlacementPropagationAnalysisFilter implements Recipe
                 return recipeInstructionAnalysis;
             }
             if (prev.isTagPresent(FOCUS_MAIN)) {
-                addTerm(recipeInstructionAnalysis, FOCUS_MAIN);
+                // An accessory explicitly on the lid can use the scale above;
+                // an external destination must not inherit the mixing bowl itself.
+                if (!recipeInstructionAnalysis.isTagPresent(FOCUS_EXTERNAL)) {
+                    addTerm(recipeInstructionAnalysis, FOCUS_MAIN);
+                }
+                return recipeInstructionAnalysis;
+            }
+            if (prev.isTagsAnyPresent(FOCUS_EXTERNAL, FOCUS_UNDEFINED)) {
                 return recipeInstructionAnalysis;
             }
             if (prev.isTagsAnyPresent(TAGS_DO_ADDITION)) { // cut exploration

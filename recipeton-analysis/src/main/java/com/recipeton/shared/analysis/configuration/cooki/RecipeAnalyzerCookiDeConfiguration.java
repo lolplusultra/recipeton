@@ -305,11 +305,12 @@ public class RecipeAnalyzerCookiDeConfiguration extends RecipeAnalyzerConfigurat
                         Pair.of(DO_ADD, toRecipeInstructionMatcher("(?i) zugeben")),
                         Pair.of(DO_PLACE, toRecipeInstructionMatcher("(?i) geben")),
                         //                        Pair.of(RecipeAnalysisTag.ADD_BACK, toRecipeInstructionMatcher("(?i)regrese|retorne")),
-                        //                                Pair.of(DO_WEIGH, toRecipeInstructionMatcher("(?i)(?:weigh .*into it|weigh in )")),
+                        Pair.of(DO_WEIGH, toRecipeInstructionMatcher("(?i)\\beinwiegen\\b")),
                         Pair.of(DO_SERVE, toRecipeInstructionMatcher("(?i)servieren")),
                         //                                Pair.of(DO_PREHEAT, toRecipeInstructionMatcher("(?i)\\bpreheat\\b")),
 
-                        Pair.of(FOCUS_MAIN, toRecipeInstructionMatcher("(?i)in den mixtopf"))
+                        Pair.of(FOCUS_MAIN, toRecipeInstructionMatcher("(?i)in den mixtopf")),
+                        Pair.of(FOCUS_EXTERNAL, toRecipeInstructionMatcher("(?i)\\b(?:in|auf) (?:eine|einen|einem|einer|die|den|dem|der|das) (?:servierschüssel|servierteller|teller)\\b"))
                         //                                Pair.of(LOCATION_ON_TOP, toRecipeInstructionMatcher("(?i)onto mixing bowl lid")),
                         //                                Pair.of(LOCATION_EXTERNAL, toRecipeInstructionMatcher("(?i)" + REGEX_LOCATION_EXTERNAL)),
                         //                                Pair.of(LOCATION_UNDEFINED, toRecipeInstructionMatcher("(?i)set aside")),
