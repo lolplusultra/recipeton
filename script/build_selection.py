@@ -100,7 +100,7 @@ def verify_export(book, expected, report=None, *, check_commands=True):
 
 
 def run_converter(workspace, book_name, converter, reuse=False, java='java', *, heap_mb=160, log_path=None, report=None, cancel=None):
-    command = [java, "-Xms24m", f"-Xmx{heap_mb}m", "-XX:MaxMetaspaceSize=112m", "-XX:+UseSerialGC",
+    command = [java, "-Dfile.encoding=UTF-8", "-Xms24m", f"-Xmx{heap_mb}m", "-XX:MaxMetaspaceSize=112m", "-XX:+UseSerialGC",
                "-jar", str(converter.resolve()), f"--recipeton.rootPath={workspace}", f"--recipeton.bookName={book_name}",
                "--recipeton.bookCountry=DE", "--recipeton.bookLanguage=DE", "--recipeton.importRecipeCategoriesRecipeCountMin=1",
                "--logging.level.root=WARN", "--logging.level.com.recipeton=INFO", "--debug=false"]

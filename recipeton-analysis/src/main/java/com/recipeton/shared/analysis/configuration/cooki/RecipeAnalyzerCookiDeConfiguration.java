@@ -46,6 +46,7 @@ import static com.recipeton.shared.analysis.domain.RecipeCategoryDefinition.*;
 import static com.recipeton.shared.analysis.domain.RecipeCommandProgram.*;
 import static com.recipeton.shared.analysis.domain.RecipeInstructionRegexMatcher.toRecipeInstructionMatcher;
 import static com.recipeton.shared.analysis.domain.RecipeInstructionTag.*;
+import static com.recipeton.shared.analysis.domain.RecipeToolComposedActionTag.*;
 import static com.recipeton.shared.analysis.domain.RecipeToolTag.TOOL_EXTERNAL;
 import static com.recipeton.shared.analysis.service.RecipeInstructionSplitter.DO_NOT_SPLIT;
 import static com.recipeton.shared.analysis.service.RecipeInstructionSplitter.Replacement;
@@ -310,7 +311,9 @@ public class RecipeAnalyzerCookiDeConfiguration extends RecipeAnalyzerConfigurat
                         //                                Pair.of(DO_PREHEAT, toRecipeInstructionMatcher("(?i)\\bpreheat\\b")),
 
                         Pair.of(FOCUS_MAIN, toRecipeInstructionMatcher("(?i)in den mixtopf")),
-                        Pair.of(FOCUS_EXTERNAL, toRecipeInstructionMatcher("(?i)\\b(?:in|auf) (?:eine|einen|einem|einer|die|den|dem|der|das) (?:servierschüssel|servierteller|teller)\\b"))
+                        Pair.of(FOCUS_ON_TOP, toRecipeInstructionMatcher("(?i)\\bauf den (?:thermomix )?mixtopfdeckel stellen\\b")),
+                        Pair.of(FOCUS_UNDEFINED, toRecipeInstructionMatcher("(?i)\\b(?:(?:schüssel|schälchen|kanne|kännchen|gareinsatz|varoma) (?:absetzen|abnehmen|entfernen)|(?:zur seite|beiseite)\\s*stellen)\\b")),
+                        Pair.of(FOCUS_EXTERNAL, toRecipeInstructionMatcher("(?i)\\b(?:in|auf) (?:eine|einen|einem|einer|die|den|dem|der|das) (?:servierschüssel|servierteller|teller|schüssel|schälchen|kanne|kännchen)\\b"))
                         //                                Pair.of(LOCATION_ON_TOP, toRecipeInstructionMatcher("(?i)onto mixing bowl lid")),
                         //                                Pair.of(LOCATION_EXTERNAL, toRecipeInstructionMatcher("(?i)" + REGEX_LOCATION_EXTERNAL)),
                         //                                Pair.of(LOCATION_UNDEFINED, toRecipeInstructionMatcher("(?i)set aside")),
@@ -405,6 +408,9 @@ public class RecipeAnalyzerCookiDeConfiguration extends RecipeAnalyzerConfigurat
                         Map.entry("pizzamehl", Set.of("mehl")),
                         Map.entry("sojamehl", Set.of("mehl")),
                         Map.entry("weizenmehl", Set.of("mehl")),
+                        Map.entry("putenfleisch", Set.of("putenwürfel")),
+                        Map.entry("zitronenschalenzesten", Set.of("zitronenzeste", "zitronenzesten")),
+                        Map.entry("limettenschalenzesten", Set.of("limettenzeste", "limettenzesten")),
                         Map.entry("vanilleschote", Set.of("vanillemark")),
                         Map.entry("vanilleschoten", Set.of("vanillemark"))))
                 .setIngredientAliasesMatchAllWhenSingleInstruction(Set.of(
@@ -415,13 +421,20 @@ public class RecipeAnalyzerCookiDeConfiguration extends RecipeAnalyzerConfigurat
                         "gelbe paprika", Map.of("paprika", Set.of("paprikapulver")),
                         "grüne paprika", Map.of("paprika", Set.of("paprikapulver"))))
                 .setIngredientEquivalentGroups(Set.of(
-                        Set.of("ei", "eier", "eigelb", "eiweiß"),
+                        Set.of("ei", "eier", "eigelb", "eigelbe", "eidotter", "eiweiß", "eiweiss", "eiklar"),
                         Set.of("zitrone", "zitronen", "zitronensaft", "zitronenschale", "zitronenabrieb", "zitronenzeste", "zitronenzesten"),
                         Set.of("limette", "limetten", "limettensaft", "limettenschale", "limettenabrieb", "limettenzeste", "limettenzesten"),
                         Set.of("orange", "orangen", "orangensaft", "orangenschale", "orangenabrieb", "orangenzeste", "orangenzesten")))
-                .setIngredientAliasAllowed((ingredient, alias) -> !alias.equals("vanillemark")
-                        || containsIgnoreCase(ingredient.getPreparation(), "Mark ausgekratzt")
-                        || containsIgnoreCase(ingredient.getPreparation(), "ausgekratztes Mark"));
+                .setPreferExactIngredientMatches(true)
+                .setMatchRepeatedIngredientNamesInOrder(true)
+                .setIngredientAliasAllowed((ingredient, alias) -> {
+                    if (alias.equals("putenwürfel")) {
+                        return containsIgnoreCase(ingredient.getPreparation(), "Würfeln");
+                    }
+                    return !alias.equals("vanillemark")
+                            || containsIgnoreCase(ingredient.getPreparation(), "Mark ausgekratzt")
+                            || containsIgnoreCase(ingredient.getPreparation(), "ausgekratztes Mark");
+                });
     }
 
     public static RecipeLangAnalyzerConfiguration createRecipeLangAnalyzerConfiguration() {
@@ -1057,6 +1070,10 @@ public class RecipeAnalyzerCookiDeConfiguration extends RecipeAnalyzerConfigurat
         return new RecipeToolAnalyzerConfiguration(
                 RECIPE_TOOL_MATCHERS,
                 toMapP(
+                        Pair.of(SIMMERING_BASKET_PUT_INSIDE, toRecipeInstructionMatcher("(?i)\\bgareinsatz (?:einhängen|einsetzen)\\b")),
+                        Pair.of(STEAMER_PUT, toRecipeInstructionMatcher("(?i)\\bvaroma(?:-behälter)? aufsetzen\\b")),
+                        Pair.of(MIXING_BOWL_EMPTY, toRecipeInstructionMatcher("(?i)\\bmixtopf leeren\\b")),
+                        Pair.of(MIXING_BOWL_CLEAN, toRecipeInstructionMatcher("(?i)\\bmixtopf (?:spülen|ausspülen|reinigen)\\b"))
                         //                                Pair.of(TOOL_MAIN, toRecipeInstructionMatcher("(?i)mixing bowl")),
                         //                                Pair.of(TOOL_UTENSIL, toRecipeInstructionMatcher("(?i)varoma dish|varoma tray|varoma|steamer|simmering basket|measuring cup")),
                         //                                Pair.of(TOOL_EXTERNAL, toRecipeInstructionMatcher("(?i)" + REGEX_TOOL_EXTERNAL)),

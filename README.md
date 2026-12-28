@@ -387,6 +387,10 @@ The first preparation of a large library can take a long time. A recipe added or
 edited immediately before publication can still miss the cache; a background
 worker cannot eliminate that first conversion. Cached additions/removals do not
 need Java. Completed-image reuse also requires the matching converter version.
+Updating the converter invalidates older prepared recipes as well as completed
+selections: rebuild/preconvert the library with that same converter before
+expecting fast selection updates again. Preparing a cache does not update the
+currently published TM5 cookbook; that still requires an explicit refresh.
 Private inputs and any prerequisite media remain the owner's responsibility.
 
 The pool has native SQLite lookup indexes that are omitted from the TM5 image.

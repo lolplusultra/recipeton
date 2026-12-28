@@ -14,6 +14,129 @@ class RecipeInstructionAnalyzerCookiDeIngredientTest implements RecipetonAnalyze
     private final RecipeAnalyzerCookiDeConfiguration configuration = new RecipeAnalyzerCookiDeConfiguration();
 
     @Test
+    void distinctEggAndJuiceIngredientsDoNotProduceDetachedDuplicates() {
+        var ingredients = createRecipeIngredientAnalyses(configuration,
+                "1 Ei", "2 Eier", "20 g Orangensaft", "1 TL Orangenschale", "10 g Olivenöl");
+        var steps = createRecipeInstructionAnalyzer(configuration).analyze(List.of(
+                "Ei, Orangensaft und Öl in den Mixtopf geben.",
+                "Eier und Orangenschale zugeben."), ingredients);
+        assertThat(steps.stream().flatMap(step -> step.streamRecipeIngredientTerms()).filter(term -> term.isDetachedMatch()))
+                .as("terms: %s", steps.stream().map(step -> step.streamRecipeIngredientTerms().map(term -> term + " / " + term.getMatch()).toList()).toList())
+                .isEmpty();
+    }
+
+    @Test
+    void juiceAndPeelInOneAdditionKeepBothOriginalQuantities() {
+        var ingredients = createRecipeIngredientAnalyses(configuration,
+                "70 g Zucker", "180 g Orangensaft", "1 EL geriebene Orangenschale", "1 Prise Salz", "30 g Orangeat");
+        var steps = createRecipeInstructionAnalyzer(configuration).analyze(
+                List.of("Orangeat in den Mixtopf geben.", "Zucker, Orangensaft, Orangenschale und Salz zugeben."), ingredients);
+        assertThat(steps.get(1).streamRecipeIngredientTerms().filter(term -> term.isDetachedMatch()))
+                .as("terms: %s", steps.get(1).streamRecipeIngredientTerms().map(term -> term + " / " + term.getMatch()).toList())
+                .isEmpty();
+        assertThat(steps.get(1).streamRecipeIngredientTerms().filter(term -> term.isConclusive())).hasSize(4);
+    }
+
+    @Test
+    void weighingIntoAnAccessoryOnTheLidUsesTheScaleButDoesNotInventAMainBowlAddition() {
+        for (String accessory : List.of("Eine Schüssel", "Ein Schälchen", "Eine Kanne", "Ein Kännchen", "Gareinsatz")) {
+            var ingredients = createRecipeIngredientAnalyses(configuration, "140 g Langkornreis");
+            var steps = createRecipeInstructionAnalyzer(configuration).analyze(List.of(
+                    accessory + " auf den Mixtopfdeckel stellen.", "Reis einwiegen."), ingredients);
+            var weighing = steps.stream().filter(step -> step.isTagPresent(DO_WEIGH)).findFirst().orElseThrow();
+            assertThat(weighing.isTagPresent(FOCUS_ON_TOP)).as(accessory).isTrue();
+            assertThat(weighing.isTagPresent(FOCUS_MAIN)).isFalse();
+            assertThat(weighing.streamRecipeIngredientTerms().filter(term -> term.isConclusive()))
+                    .singleElement().satisfies(term -> assertThat(term.getMagnitudeFromValue()).isEqualByComparingTo("140"));
+        }
+    }
+
+    @Test
+    void puttingDownTheAccessoryStopsTheOnTopWeighingContext() {
+        var ingredients = createRecipeIngredientAnalyses(configuration, "140 g Reis", "100 g Mehl");
+        var steps = createRecipeInstructionAnalyzer(configuration).analyze(List.of(
+                "Eine Schüssel auf den Mixtopfdeckel stellen.", "Reis einwiegen.",
+                "Schüssel absetzen.", "Mehl einwiegen."), ingredients);
+        var weighing = steps.stream().filter(step -> step.getText().equals("Mehl einwiegen")).findFirst().orElseThrow();
+        assertThat(weighing.isTagsAnyPresent(FOCUS_ON_TOP, FOCUS_MAIN)).isFalse();
+    }
+
+    @Test
+    void basketInsertionEstablishesAnInternalWeighingLocationEvenAtTheBeginning() {
+        var ingredients = createRecipeIngredientAnalyses(configuration, "140 g Reis");
+        var steps = createRecipeInstructionAnalyzer(configuration).analyze(
+                List.of("Gareinsatz einsetzen.", "Reis einwiegen."), ingredients);
+        var weighing = steps.stream().filter(step -> step.isTagPresent(DO_WEIGH)).findFirst().orElseThrow();
+        assertThat(weighing.isTagPresent(FOCUS_MAIN)).isTrue();
+        assertThat(weighing.streamRecipeIngredientTerms().filter(term -> term.isConclusive())).hasSize(1);
+    }
+
+    @Test
+    void exactIngredientNamesBeatLongerFuzzyMatchesAndShortAliasesNeverMatchInsideOtherWords() {
+        var ingredients = createRecipeIngredientAnalyses(configuration,
+                "3 Eigelb", "40 g Weißwein", "180 g weißer Rundkornreis", "2 Eier");
+        var steps = createRecipeInstructionAnalyzer(configuration).analyze(List.of(
+                "Weißwein und Eigelb in den Mixtopf geben.",
+                "Eine Schüssel auf den Mixtopfdeckel stellen.", "Reis einwiegen.",
+                "Eier in den Mixtopf geben."), ingredients);
+        assertThat(steps.stream().flatMap(step -> step.streamRecipeIngredientTerms()).filter(term -> term.isDetachedMatch())).isEmpty();
+        var weighing = steps.stream().filter(step -> step.isTagPresent(DO_WEIGH)).findFirst().orElseThrow();
+        assertThat(weighing.streamRecipeIngredientTerms().filter(term -> term.isConclusive()))
+                .singleElement().satisfies(term -> assertThat(term.getIngredient().getIngredientNotation()).isEqualTo("weißer Rundkornreis"));
+    }
+
+    @Test
+    void distinctEggPartsAndCitrusZestsCannotStealEachOthersPositions() {
+        var ingredients = createRecipeIngredientAnalyses(configuration,
+                "2 Eier, ganz", "3 Eigelbe", "40 g Zitronensaft", "1 TL Zitronenschalenzesten");
+        var steps = createRecipeInstructionAnalyzer(configuration).analyze(
+                List.of("Eier, Eigelb, Zitronensaft und Zitronenzesten in den Mixtopf geben."), ingredients);
+        assertThat(steps.get(0).streamRecipeIngredientTerms().filter(term -> term.isDetachedMatch())).isEmpty();
+        assertThat(steps.get(0).streamRecipeIngredientTerms().filter(term -> term.isConclusive())).hasSize(4);
+        assertThat(steps.get(0).streamRecipeIngredientTerms().filter(term -> term.getIngredient() == ingredients.get(0)))
+                .singleElement().satisfies(term -> assertThat(term.getMatch().getText()).startsWith("Eier"));
+    }
+
+    @Test
+    void repeatedNamedIngredientUsesItsOwnOccurrencesInsteadOfAFuzzyNeighbour() {
+        var ingredients = createRecipeIngredientAnalyses(configuration,
+                "30 g Portwein, rot", "80 g Portwein, rot", "120 g Rotwein");
+        var steps = createRecipeInstructionAnalyzer(configuration).analyze(List.of(
+                "Portwein in den Mixtopf geben.", "Portwein und Rotwein zugeben."), ingredients);
+        assertThat(steps.stream().flatMap(step -> step.streamRecipeIngredientTerms()).filter(term -> term.isDetachedMatch())).isEmpty();
+        assertThat(steps.get(0).streamRecipeIngredientTerms().filter(term -> term.isConclusive()))
+                .singleElement().satisfies(term -> assertThat(term.getMagnitudeFromValue()).isEqualByComparingTo("30"));
+        assertThat(steps.get(1).streamRecipeIngredientTerms().filter(term -> term.isConclusive())).hasSize(2);
+    }
+
+    @Test
+    void explicitAmountsTakePrecedenceOverIngredientListOrder() {
+        var ingredients = createRecipeIngredientAnalyses(configuration, "30 g Portwein", "80 g Portwein");
+        var steps = createRecipeInstructionAnalyzer(configuration).analyze(List.of(
+                "80 g Portwein in den Mixtopf geben.", "30 g Portwein zugeben."), ingredients);
+        assertThat(steps.get(0).streamRecipeIngredientTerms().filter(term -> term.isConclusive()))
+                .singleElement().satisfies(term -> assertThat(term.getMagnitudeFromValue()).isEqualByComparingTo("80"));
+        assertThat(steps.get(1).streamRecipeIngredientTerms().filter(term -> term.isConclusive()))
+                .singleElement().satisfies(term -> assertThat(term.getMagnitudeFromValue()).isEqualByComparingTo("30"));
+    }
+
+    @Test
+    void fallbackPartsDoNotOverrideAnExplicitJuiceOrEggReference() {
+        var ingredients = createRecipeIngredientAnalyses(configuration,
+                "1 Bio-Zitrone, abgeriebene Schale", "25 g Zitronensaft", "4 Eier");
+        var steps = createRecipeInstructionAnalyzer(configuration).analyze(
+                List.of("Zitronenschale, Zitronensaft, Eier und Eigelb in den Mixtopf geben."), ingredients);
+        assertThat(steps.get(0).streamRecipeIngredientTerms()
+                .filter(term -> term.isDetachedMatch())
+                .map(term -> term.getIngredient().getIngredientNotation()))
+                .doesNotContain("Zitronensaft", "Eier");
+        assertThat(steps.get(0).streamRecipeIngredientTerms().filter(term -> term.isConclusive() && term.getIngredient() == ingredients.get(1)))
+                .singleElement().satisfies(term -> assertThat(term.getMatch().getText()).startsWith("Zitronensaft"));
+        assertThat(steps.get(0).streamRecipeIngredientTerms().filter(term -> term.isConclusive() && term.getIngredient() == ingredients.get(2)))
+                .singleElement().satisfies(term -> assertThat(term.getMatch().getText()).startsWith("Eier"));
+    }
+
+    @Test
     void shortOilAliasDoesNotCreateAnAdditionalUnquantifiedIngredient() {
         var ingredients = createRecipeIngredientAnalyses(configuration,
                 "800 g Wasser", "1 TL Salz", "15 g Olivenöl (optional)");

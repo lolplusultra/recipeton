@@ -484,6 +484,7 @@ class ConversionCacheTest(unittest.TestCase):
     def test_initialized_database_flags_only_used_for_a_validated_cache(self):
         with patch('build_selection.subprocess.run') as run:
             run_converter(self.root, 'Book', self.converter, reuse=True)
+            self.assertIn('-Dfile.encoding=UTF-8', run.call_args.args[0])
             self.assertIn('--spring.sql.init.mode=never', run.call_args.args[0])
             self.assertIn('--recipeton.reuseInitializedDatabase=true', run.call_args.args[0])
             run_converter(self.root, 'Book', self.converter, reuse=False)

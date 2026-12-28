@@ -45,6 +45,7 @@ public class RecipeInstructionAnalyzer {
     public static final int SINGLE = 1;
     public static final int MAX_ALLOWED_OVERLAP = 2; // to config
     private static final double SCORE_BONUS_MAGNITUDE_OVERRIDE = 10; // To config
+    private static final double SCORE_BONUS_EXACT_MATCH = 1000;
 
     private final RecipeLangAnalyzer recipeLangAnalyzer;
     private final RecipeMeasurementAnalyzer recipeMeasurementAnalyzer;
@@ -80,12 +81,13 @@ public class RecipeInstructionAnalyzer {
         recipeInstructionAnalysisPreFilters.forEach(f -> recipeInstructionAnalyses.forEach(f::apply));
 
         // Search
+        Map<String, Set<String>> ingredientAliases = resolveIngredientAliases(recipeIngredientAnalyses);
         recipeIngredientAnalyses.stream()
                 .filter(i -> StringUtils.isNotBlank(i.getIngredientNotation()))
-                .flatMap(i -> getIngredientTokenVariantsWithAliases(i, recipeIngredientAnalyses, recipeInstructionAnalyses).stream().map(v -> recipeInstructionAnalysisFilterFactory.createRecipeIngredientRecipeInstructionAnalysisFilter(i, v)))
+                .flatMap(i -> getIngredientTokenVariantsWithAliases(i, recipeIngredientAnalyses, recipeInstructionAnalyses, ingredientAliases).stream().map(v -> recipeInstructionAnalysisFilterFactory.createRecipeIngredientRecipeInstructionAnalysisFilter(i, v)))
                 .forEach(f -> recipeInstructionAnalyses.forEach(f::apply));
 
-        applyOrderedIngredientAliases(recipeIngredientAnalyses, recipeInstructionAnalyses);
+        applyOrderedIngredientAliases(recipeIngredientAnalyses, recipeInstructionAnalyses, ingredientAliases);
 
         applyScores(recipeInstructionAnalyses);
 
@@ -136,7 +138,7 @@ public class RecipeInstructionAnalyzer {
                     }
                 });
 
-        enforceOrderedIngredientAliases(recipeIngredientAnalyses, recipeInstructionAnalyses);
+        enforceOrderedIngredientAliases(recipeIngredientAnalyses, recipeInstructionAnalyses, ingredientAliases);
 
         Set<RecipeIngredientAnalysis> missingRecipeIngredientAnalysis = new HashSet<>(recipeIngredientAnalyses);
         for (RecipeIngredientAnalysis recipeIngredientAnalysis : recipeIngredientAnalyses) {
@@ -283,7 +285,7 @@ public class RecipeInstructionAnalyzer {
                             }
                         });
 
-        enforceOrderedIngredientAliases(recipeIngredientAnalyses, recipeInstructionAnalyses);
+        enforceOrderedIngredientAliases(recipeIngredientAnalyses, recipeInstructionAnalyses, ingredientAliases);
 
         // Move this to filter (post)
         //        recipeInstructionAnalyses.stream()
@@ -302,9 +304,10 @@ public class RecipeInstructionAnalyzer {
         }
         int overlap = matched.getOverlap(estimate);
         // Öl and Ei cannot exceed the fuzzy overlap margin. The estimate can
-        // also include a trailing space before the location or addition verb.
+        // also include whitespace or punctuation ("Ei," is still "Ei").
         return overlap > MAX_ALLOWED_OVERLAP || overlap > 0
-                && matched.getMatch().getText().strip().equals(estimate.getMatch().getText().strip());
+                && Arrays.equals(recipeLangAnalyzer.getTokens(matched.getMatch().getText()),
+                        recipeLangAnalyzer.getTokens(estimate.getMatch().getText()));
     }
 
     public void applyScores(List<RecipeInstructionAnalysis> recipeInstructionAnalyses) {
@@ -340,13 +343,35 @@ public class RecipeInstructionAnalyzer {
         return variants;
     }
 
+    private Map<String, Set<String>> resolveIngredientAliases(List<RecipeIngredientAnalysis> ingredients) {
+        Map<String, Set<String>> configured = configuration.getRecipeInstructionAnalyzerConfiguration().getIngredientAliases();
+        Map<String, Set<String>> resolved = new HashMap<>(configured);
+        for (RecipeIngredientAnalysis ingredient : ingredients) {
+            if (StringUtils.isBlank(ingredient.getIngredientNotation())) {
+                continue;
+            }
+            String notation = ingredient.getIngredientNotation().toLowerCase(Locale.ROOT);
+            List<String> tokens = Arrays.asList(recipeLangAnalyzer.getTokens(notation));
+            Set<String> inherited = new HashSet<>();
+            configured.forEach((base, aliases) -> {
+                if (containsTokenSequence(tokens, recipeLangAnalyzer.getTokens(base))) {
+                    inherited.addAll(aliases);
+                }
+            });
+            if (!inherited.isEmpty()) {
+                resolved.put(notation, inherited);
+            }
+        }
+        return resolved;
+    }
+
     private List<String[]> getIngredientTokenVariantsWithAliases(
             RecipeIngredientAnalysis ingredient,
             List<RecipeIngredientAnalysis> ingredients,
-            List<RecipeInstructionAnalysis> instructions) {
+            List<RecipeInstructionAnalysis> instructions,
+            Map<String, Set<String>> aliases) {
         List<String[]> variants = getIngredientStandardTokenVariants(ingredient);
         RecipeInstructionAnalyzerConfiguration instructionConfiguration = configuration.getRecipeInstructionAnalyzerConfiguration();
-        Map<String, Set<String>> aliases = instructionConfiguration.getIngredientAliases();
         String ingredientNotation = ingredient.getIngredientNotation().toLowerCase(Locale.ROOT);
         Map<String, Set<String>> blockersByVariant = instructionConfiguration.getIngredientStandardVariantBlockers()
                 .getOrDefault(ingredientNotation, Collections.emptyMap());
@@ -381,9 +406,11 @@ public class RecipeInstructionAnalyzer {
         }
         instructionConfiguration.getIngredientEquivalentGroups().stream()
                 .filter(group -> group.contains(ingredientNotation))
+                // Equivalent names are fallback references, not competitors
+                // for an ingredient explicitly named in the instructions.
+                .filter(group -> countInstructionsContaining(instructions, ingredientNotation) == 0)
                 .filter(group -> ingredients.stream()
-                                .map(other -> other.getIngredientNotation().toLowerCase(Locale.ROOT))
-                                .filter(group::contains)
+                                .filter(other -> belongsToEquivalentGroup(other, group))
                                 .count()
                         == 1)
                 .flatMap(Collection::stream)
@@ -392,6 +419,44 @@ public class RecipeInstructionAnalyzer {
                 .filter(tokens -> tokens.length > 0)
                 .forEach(variants::add);
         return variants;
+    }
+
+    private boolean belongsToEquivalentGroup(RecipeIngredientAnalysis ingredient, Set<String> group) {
+        List<String> tokens = Arrays.asList(recipeLangAnalyzer.getTokens(ingredient.getIngredientNotation().replace('-', ' ')));
+        return group.stream().anyMatch(name -> {
+            String[] search = recipeLangAnalyzer.getTokens(name);
+            return containsTokenSequence(tokens, search) || search.length == 1 && search[0].length() >= 5
+                    && tokens.stream().anyMatch(token -> token.startsWith(search[0]));
+        });
+    }
+
+    private Set<String> orderedIngredientNames(List<RecipeIngredientAnalysis> ingredients) {
+        Set<String> names = new HashSet<>(configuration.getRecipeInstructionAnalyzerConfiguration().getIngredientAliasesMatchInOrder());
+        if (!configuration.getRecipeInstructionAnalyzerConfiguration().isMatchRepeatedIngredientNamesInOrder()) {
+            return names;
+        }
+        Map<String, Long> counts = ingredients.stream()
+                .filter(ingredient -> StringUtils.isNotBlank(ingredient.getIngredientNotation())).collect(Collectors.groupingBy(
+                ingredient -> ingredient.getIngredientNotation().toLowerCase(Locale.ROOT), Collectors.counting()));
+        counts.forEach((name, count) -> {
+            if (count > 1) {
+                names.add(name);
+            }
+        });
+        return names;
+    }
+
+    private boolean hasConflictingOrderedAmounts(List<RecipeIngredientAnalysis> candidates, List<RecipeInstructionAnalysis> instructions) {
+        for (int index = 0; index < candidates.size(); index++) {
+            RecipeIngredientAnalysis assigned = candidates.get(index);
+            if (instructions.get(index).streamRecipeIngredientTerms()
+                    .filter(term -> term.getIngredient() == assigned && term.isLocalMagnitudeOverride())
+                    .anyMatch(term -> assigned.getMagnitudeFromValue() == null
+                            || term.getLocalMagnitudeFromValue().compareTo(assigned.getMagnitudeFromValue()) != 0)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private long countInstructionsContaining(List<RecipeInstructionAnalysis> instructions, String text) {
@@ -408,10 +473,9 @@ public class RecipeInstructionAnalyzer {
 
     private void applyOrderedIngredientAliases(
             List<RecipeIngredientAnalysis> ingredients,
-            List<RecipeInstructionAnalysis> instructions) {
-        RecipeInstructionAnalyzerConfiguration instructionConfiguration = configuration.getRecipeInstructionAnalyzerConfiguration();
-        Map<String, Set<String>> aliases = instructionConfiguration.getIngredientAliases();
-        for (String alias : instructionConfiguration.getIngredientAliasesMatchInOrder()) {
+            List<RecipeInstructionAnalysis> instructions,
+            Map<String, Set<String>> aliases) {
+        for (String alias : orderedIngredientNames(ingredients)) {
             List<RecipeIngredientAnalysis> candidates = ingredients.stream()
                     .filter(ingredient -> {
                         String notation = ingredient.getIngredientNotation().toLowerCase(Locale.ROOT);
@@ -422,7 +486,8 @@ public class RecipeInstructionAnalyzer {
             List<RecipeInstructionAnalysis> matchingInstructions = instructions.stream()
                     .filter(instruction -> containsTokenSequence(instruction.getTokenization().getTokens(), aliasTokens))
                     .collect(Collectors.toList());
-            if (candidates.size() <= 1 || candidates.size() != matchingInstructions.size()) {
+            if (candidates.size() <= 1 || candidates.size() != matchingInstructions.size()
+                    || hasConflictingOrderedAmounts(candidates, matchingInstructions)) {
                 continue;
             }
             for (int index = 0; index < candidates.size(); index++) {
@@ -442,10 +507,9 @@ public class RecipeInstructionAnalyzer {
 
     private void enforceOrderedIngredientAliases(
             List<RecipeIngredientAnalysis> ingredients,
-            List<RecipeInstructionAnalysis> instructions) {
-        RecipeInstructionAnalyzerConfiguration instructionConfiguration = configuration.getRecipeInstructionAnalyzerConfiguration();
-        Map<String, Set<String>> aliases = instructionConfiguration.getIngredientAliases();
-        for (String alias : instructionConfiguration.getIngredientAliasesMatchInOrder()) {
+            List<RecipeInstructionAnalysis> instructions,
+            Map<String, Set<String>> aliases) {
+        for (String alias : orderedIngredientNames(ingredients)) {
             List<RecipeIngredientAnalysis> candidates = ingredients.stream()
                     .filter(ingredient -> {
                         String notation = ingredient.getIngredientNotation().toLowerCase(Locale.ROOT);
@@ -456,7 +520,8 @@ public class RecipeInstructionAnalyzer {
             List<RecipeInstructionAnalysis> matchingInstructions = instructions.stream()
                     .filter(instruction -> containsTokenSequence(instruction.getTokenization().getTokens(), aliasTokens))
                     .collect(Collectors.toList());
-            if (candidates.size() <= 1 || candidates.size() != matchingInstructions.size()) {
+            if (candidates.size() <= 1 || candidates.size() != matchingInstructions.size()
+                    || hasConflictingOrderedAmounts(candidates, matchingInstructions)) {
                 continue;
             }
             for (int index = 0; index < candidates.size(); index++) {
@@ -546,6 +611,13 @@ public class RecipeInstructionAnalyzer {
         String matchText = recipeIngredientTerm.getMatch().getText();
         double balance = (double) matchText.length() / ingredientBestMatch.length();
         double score = recipeIngredientTerm.getMatch().getScore() * balance;
+        // An exact token match beats a longer fuzzy/equivalent candidate.
+        // Otherwise an amount-dependent length score can attach Eigelb to
+        // Weißwein or Orangeat to Orangensaft and then invent the real name.
+        if (configuration.getRecipeInstructionAnalyzerConfiguration().isPreferExactIngredientMatches()
+                && recipeIngredientTerm.getMatch().getScore() == RecipeInstructionMatch.SCORE_MAX) {
+            score += SCORE_BONUS_EXACT_MATCH;
+        }
         if (recipeIngredientTerm.isLocalMagnitudeOverride()) { // better match
             score += SCORE_BONUS_MAGNITUDE_OVERRIDE;
         }

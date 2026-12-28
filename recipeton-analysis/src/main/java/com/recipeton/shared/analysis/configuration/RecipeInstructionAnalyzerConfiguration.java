@@ -60,6 +60,8 @@ public class RecipeInstructionAnalyzerConfiguration {
     private Set<Set<String>> ingredientEquivalentGroups = Collections.emptySet();
     private BiPredicate<RecipeIngredientAnalysis, String> ingredientAliasAllowed = (ingredient, alias) -> true;
     private boolean guessUnmatchedIngredients = true;
+    private boolean preferExactIngredientMatches;
+    private boolean matchRepeatedIngredientNamesInOrder;
 
     private int ingredientMatchRatioMin;
     private int ingredientMatchRatioMinSpecific;

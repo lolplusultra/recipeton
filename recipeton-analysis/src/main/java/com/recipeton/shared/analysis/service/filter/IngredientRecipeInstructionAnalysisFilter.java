@@ -107,7 +107,10 @@ public class IngredientRecipeInstructionAnalysisFilter implements RecipeInstruct
 
             String recipeInstructionTokenSubstring = String.join(" ", tokenization.getTokens().subList(fromTokenIndex, toTokenIndex));
             int ratio = FuzzySearch.weightedRatio(ingredientTextSearch, recipeInstructionTokenSubstring);
-            if (ratio >= recipeInstructionIngredientAnalyzer.getRatioMin(recipeInstructionTokenSubstring.length())) {
+            // A short search such as "Ei" must not fuzzily match "Reis" or
+            // "Weißwein" merely because the candidate word is longer.
+            if (ratio >= recipeInstructionIngredientAnalyzer.getRatioMin(
+                    Math.min(ingredientTextSearch.length(), recipeInstructionTokenSubstring.length()))) {
                 int offset = positionFrom.getOffset();
                 recipeInstructionAnalysis.addTerm(createRecipeIngredientTerm(recipeInstructionAnalysis, ratio, offset, matchText));
             }
