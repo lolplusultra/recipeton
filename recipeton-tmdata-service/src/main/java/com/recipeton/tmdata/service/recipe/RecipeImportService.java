@@ -125,8 +125,10 @@ public class RecipeImportService {
             return null;
         }
 
+        boolean showScale = recipeTerm.getIngredient().isWeighted()
+                || ria.isTagPresent(DO_WEIGH) && recipeTerm.getMagnitudeFromValue() != null;
         if (ria.isTagPresent(FOCUS_MAIN)) {
-            GuidedIngredientStepWeighingAttribute.Enum weighingAttribute = recipeTerm.getIngredient().isWeighted() ? GuidedIngredientStepWeighingAttribute.Enum.SHOW_SCALE_AND_MIXING_BOWL : GuidedIngredientStepWeighingAttribute.Enum.DO_NOT_SHOW_SCALE;
+            GuidedIngredientStepWeighingAttribute.Enum weighingAttribute = showScale ? GuidedIngredientStepWeighingAttribute.Enum.SHOW_SCALE_AND_MIXING_BOWL : GuidedIngredientStepWeighingAttribute.Enum.DO_NOT_SHOW_SCALE;
 
             if (ria.isTagPresent(DO_ADD)) { // recipeIngredientAnalysis.getAlternative() Find out how to declare alternative!
                 log.debug("create recipeSectionSubStep ingredientAdd term={}", recipeTerm);
@@ -157,7 +159,7 @@ public class RecipeImportService {
 
         if (ria.isTagPresent(FOCUS_ON_TOP)) {
             GuidedIngredientStepText guidedIngredientStepText = guidedIngredientStepService.getPersistedGuidedIngredientStepText(GuidedIngredientStepTextAttribute.Enum.WEIGHT_OUTSIDE, false, explanationText, locale);
-            GuidedIngredientStepWeighingAttribute.Enum weighingAttribute = recipeTerm.getIngredient().isWeighted() ? GuidedIngredientStepWeighingAttribute.Enum.SHOW_SCALE : GuidedIngredientStepWeighingAttribute.Enum.DO_NOT_SHOW_SCALE;
+            GuidedIngredientStepWeighingAttribute.Enum weighingAttribute = showScale ? GuidedIngredientStepWeighingAttribute.Enum.SHOW_SCALE : GuidedIngredientStepWeighingAttribute.Enum.DO_NOT_SHOW_SCALE;
 
             if (ria.isTagPresent(DO_ADD)) {
                 log.debug("create recipeSectionSubStep ingredientAddOnTop term={}", recipeTerm);

@@ -62,6 +62,10 @@ public class RecipeInstructionAnalyzerConfiguration {
     private boolean guessUnmatchedIngredients = true;
     private boolean preferExactIngredientMatches;
     private boolean matchRepeatedIngredientNamesInOrder;
+    private boolean preferWeightedAliasesForWeighing;
+    private boolean allowExplicitReweighing;
+    private Pattern weighingAliasExclusionPattern;
+    private Function<RecipeIngredientAnalysis, Set<String>> ingredientPreparationAliases = ingredient -> Collections.emptySet();
 
     private int ingredientMatchRatioMin;
     private int ingredientMatchRatioMinSpecific;

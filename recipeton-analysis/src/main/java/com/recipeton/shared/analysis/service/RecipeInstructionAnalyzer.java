@@ -87,6 +87,7 @@ public class RecipeInstructionAnalyzer {
                 .flatMap(i -> getIngredientTokenVariantsWithAliases(i, recipeIngredientAnalyses, recipeInstructionAnalyses, ingredientAliases).stream().map(v -> recipeInstructionAnalysisFilterFactory.createRecipeIngredientRecipeInstructionAnalysisFilter(i, v)))
                 .forEach(f -> recipeInstructionAnalyses.forEach(f::apply));
 
+        applyWeightedAliasesForWeighing(recipeIngredientAnalyses, recipeInstructionAnalyses, ingredientAliases);
         applyOrderedIngredientAliases(recipeIngredientAnalyses, recipeInstructionAnalyses, ingredientAliases);
 
         applyScores(recipeInstructionAnalyses);
@@ -194,7 +195,9 @@ public class RecipeInstructionAnalyzer {
                 RecipeInstructionAnalysis recipeInstructionAnalysis = instructionWithTopIngredientMatch.getKey();
 
                 if (recipeInstructionAnalysis.isTagPresent(DO_WEIGH) && recipeInstructionAnalysis.isTagsAnyPresent(TAGS_LOCATION_WEIGH_INTERNAL)) { // Weigh step
-                    if (recipeIngredientTerm.isPartialUse() || !weighed && !added) { // Partial use or not weighed or added before
+                    if (recipeIngredientTerm.isPartialUse() || !weighed && !added
+                            || configuration.getRecipeInstructionAnalyzerConfiguration().isAllowExplicitReweighing()
+                                && recipeIngredientTerm.isLocalMagnitudeOverride()) {
                         recipeIngredientTerm.setConclusive(true);
                         recipeIngredientTerm.setTarget(RecipeIngredientTerm.Target.PREPROCESS);
 
@@ -311,7 +314,9 @@ public class RecipeInstructionAnalyzer {
     }
 
     public void applyScores(List<RecipeInstructionAnalysis> recipeInstructionAnalyses) {
-        recipeInstructionAnalyses.forEach(ria -> ria.streamRecipeIngredientTerms().filter(t -> t.getTermScore() == null).forEach(t -> t.setTermScore(getScore(t))));
+        recipeInstructionAnalyses.forEach(ria -> java.util.stream.Stream.concat(
+                        ria.streamRecipeIngredientTerms(), ria.streamDiscardedRecipeIngredientTerms())
+                .filter(t -> t.getTermScore() == null).forEach(t -> t.setTermScore(getScore(t))));
     }
 
     private void discardRecipeIngredientTermsByNonTop(List<RecipeInstructionAnalysis> recipeInstructionAnalyses) {
@@ -356,13 +361,57 @@ public class RecipeInstructionAnalyzer {
             configured.forEach((base, aliases) -> {
                 if (containsTokenSequence(tokens, recipeLangAnalyzer.getTokens(base))) {
                     inherited.addAll(aliases);
+                    if (!notation.equals(base)) inherited.add(base);
                 }
             });
+            inherited.addAll(configuration.getRecipeInstructionAnalyzerConfiguration().getIngredientPreparationAliases().apply(ingredient));
             if (!inherited.isEmpty()) {
                 resolved.put(notation, inherited);
             }
         }
         return resolved;
+    }
+
+    private void applyWeightedAliasesForWeighing(List<RecipeIngredientAnalysis> ingredients,
+            List<RecipeInstructionAnalysis> instructions, Map<String, Set<String>> aliases) {
+        var config = configuration.getRecipeInstructionAnalyzerConfiguration();
+        if (!config.isPreferWeightedAliasesForWeighing()) {
+            return;
+        }
+        Set<String> names = aliases.values().stream().flatMap(Set::stream).collect(Collectors.toSet());
+        ingredients.stream().map(RecipeIngredientAnalysis::getIngredientNotation)
+                .filter(StringUtils::isNotBlank).map(name -> name.toLowerCase(Locale.ROOT)).forEach(names::add);
+        for (String alias : names) {
+            String[] tokens = recipeLangAnalyzer.getTokens(alias);
+            if (tokens.length == 0) continue;
+            List<RecipeIngredientAnalysis> weighted = ingredients.stream()
+                    .filter(ingredient -> ingredient.isWeighted() && ingredient.getMagnitudeFromValue() != null)
+                    .filter(ingredient -> StringUtils.isNotBlank(ingredient.getIngredientNotation()))
+                    .filter(ingredient -> config.getIngredientAliasAllowed().test(ingredient, alias))
+                    .filter(ingredient -> containsTokenSequence(Arrays.asList(recipeLangAnalyzer.getTokens(ingredient.getIngredientNotation())), tokens)
+                            || aliases.getOrDefault(ingredient.getIngredientNotation().toLowerCase(Locale.ROOT), Set.of()).contains(alias))
+                    .toList();
+            if (weighted.size() != 1) {
+                continue; // Two gram-denominated oils must remain ambiguous.
+            }
+            RecipeIngredientAnalysis assigned = weighted.get(0);
+            for (var instruction : instructions) {
+                if (!instruction.isTagPresent(DO_WEIGH) || !containsTokenSequence(instruction.getTokenization().getTokens(), tokens)) {
+                    continue;
+                }
+                if (config.getWeighingAliasExclusionPattern() != null
+                        && config.getWeighingAliasExclusionPattern().matcher(instruction.getText()).find()) {
+                    continue; // Explicit quantities/units take precedence over a unitless alias heuristic.
+                }
+                recipeInstructionAnalysisFilterFactory.createRecipeIngredientRecipeInstructionAnalysisFilter(assigned, tokens).apply(instruction);
+                instruction.streamRecipeIngredientTerms()
+                        .filter(term -> !term.getIngredient().isWeighted())
+                        .filter(term -> Arrays.equals(recipeLangAnalyzer.getTokens(term.getMatch().getText()), tokens))
+                        // This is an incompatible unit, not a fuzzy alternative
+                        // that the later missing-ingredient recovery may restore.
+                        .toList().forEach(term -> instruction.getTerms().remove(term));
+            }
+        }
     }
 
     private List<String[]> getIngredientTokenVariantsWithAliases(
@@ -449,6 +498,12 @@ public class RecipeInstructionAnalyzer {
     private boolean hasConflictingOrderedAmounts(List<RecipeIngredientAnalysis> candidates, List<RecipeInstructionAnalysis> instructions) {
         for (int index = 0; index < candidates.size(); index++) {
             RecipeIngredientAnalysis assigned = candidates.get(index);
+            if (instructions.get(index).isTagPresent(DO_WEIGH) && !assigned.isWeighted()
+                    && instructions.get(index).streamRecipeIngredientTerms()
+                        .anyMatch(term -> term.getIngredient().isWeighted()
+                                && candidates.stream().anyMatch(candidate -> candidate == term.getIngredient()))) {
+                return true;
+            }
             if (instructions.get(index).streamRecipeIngredientTerms()
                     .filter(term -> term.getIngredient() == assigned && term.isLocalMagnitudeOverride())
                     .anyMatch(term -> assigned.getMagnitudeFromValue() == null

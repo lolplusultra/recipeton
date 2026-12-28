@@ -22,6 +22,34 @@ class GuidedIngredientImportTest extends AbstractIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
 
     @Test
+    void explicitWeighingActivatesTheScaleWithoutConvertingPieceCountsToGrams() throws Exception {
+        Path folder = Files.createDirectories(testRootPath.resolve("piece-weighing-inputs"));
+        Path source = folder.resolve("piece-weighing.yaml");
+        new ObjectMapper().writeValue(source.toFile(), Map.of(
+                "name", "Stück-Waagentest", "recipeYield", "2 Portionen",
+                "recipeCategory", List.of("Grundrezepte"), "devices", List.of("TM5"),
+                "locale", "de-DE", "source", "local", "recipeSections", List.of(Map.of(
+                        "name", "Prüfung", "ingredients", List.of("2 Zucchini"),
+                        "instructions", List.of("Eine Schüssel auf den Mixtopfdeckel setzen.", "Zucchini einwiegen.")))));
+        Path picture = folder.resolve("piece-weighing.jpg");
+        ImageIO.write(new BufferedImage(480, 230, BufferedImage.TYPE_INT_RGB), "jpg", picture.toFile());
+        Long recipe = imports.doImportRecipe(source, picture).getRight();
+        var screens = jdbc.queryForList("""
+                SELECT i.guidedIngredientStepWeighingAttribute_id AS scale, u.text AS unit, a.amount
+                FROM recipeStep s JOIN guidedIngredientStepIngredient i ON i.recipeStep_id=s.id
+                JOIN guidedIngredientStepIngredientAmountRange a ON a.guidedIngredientStep_id=i.guidedIngredientStep_id
+                  AND a.recipeStep_id=i.recipeStep_id AND a.recipeIngredient_id=i.recipeIngredient_id
+                JOIN unitNotationLang u ON u.unitNotation_id=i.unitNotation_id AND u.unitNotationLangAttribute_id=1
+                WHERE s.recipe_id=?
+                """, recipe);
+        assertThat(screens).isNotEmpty().allSatisfy(row -> {
+            assertThat(((Number) row.get("scale")).intValue()).isEqualTo(2);
+            assertThat(((Number) row.get("amount")).doubleValue()).isEqualTo(2);
+            assertThat(row.get("unit")).isNotEqualTo("g");
+        });
+    }
+
+    @Test
     void shortOilAliasesAndBasketWeighingProduceOneOilStepAndAWorkingRiceScale() throws Exception {
         Path folder = Files.createDirectories(testRootPath.resolve("guided-ingredient-inputs"));
         // Separate sentences and both comma/"und" joined instructions use the same path.

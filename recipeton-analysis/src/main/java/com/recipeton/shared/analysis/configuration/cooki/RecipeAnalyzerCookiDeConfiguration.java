@@ -28,6 +28,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.time.Duration;
@@ -68,6 +70,52 @@ public class RecipeAnalyzerCookiDeConfiguration extends RecipeAnalyzerConfigurat
     public static final MeasurementUnitDefinition UNIT_PIECE_DE = new MeasurementUnitDefinition("Stück", UNIT_PIECE, false, "stücken");
     public static final MeasurementUnitDefinition UNIT_PIECE_STANGEL = new MeasurementUnitDefinition("Stängel", UNIT_PIECE_DE, false);
     public static final MeasurementUnitDefinition UNIT_PINCH_DE = new MeasurementUnitDefinition("Prise", UNIT_PINCH, false, "prisen");
+
+    private static final Pattern COLOUR_TOKEN = compile("(?iu)^(grün|weiß|rot|gelb|schwarz|hell|braun|dunkl)(?:e|en|er|es|em)$");
+    private static final Map<Pattern, String> CUT_INGREDIENT_STEMS = Map.ofEntries(
+            Map.entry("kartoffeln", "kartoffel"), Map.entry("erdäpfel", "erdäpfel"),
+            Map.entry("möhren", "möhren"), Map.entry("karotten", "karotten"),
+            Map.entry("zwiebeln", "zwiebel"), Map.entry("zucchini", "zucchini"),
+            Map.entry("auberginen", "auberginen"), Map.entry("kohlrabi", "kohlrabi"),
+            Map.entry("brokkoli", "brokkoli"), Map.entry("blumenkohl", "blumenkohl"),
+            Map.entry("karfiol", "karfiol"), Map.entry("hähnchenbrustfilet", "hähnchen"),
+            Map.entry("hühnerbrustfilet", "hühnerbrust"), Map.entry("putenbrustfilet", "puten"),
+            Map.entry("hendlfilet", "hendlfilet"))
+            .entrySet().stream().collect(Collectors.toMap(
+                    entry -> compile("(?iu)\\b" + Pattern.quote(entry.getKey())
+                            + (entry.getKey().endsWith("filet") ? "s?" : "") + "\\b"), Map.Entry::getValue));
+    private static final Map<Pattern, String> CUT_PREPARATIONS = Map.of(
+            compile("(?iu)\\b(?:würfeln|gewürfelt)\\b"), "würfel",
+            compile("(?iu)\\bscheiben\\b"), "scheiben",
+            compile("(?iu)\\bstiften\\b"), "stifte",
+            compile("(?iu)\\bröschen\\b"), "röschen",
+            compile("(?iu)\\bstücken\\b"), "stücke",
+            compile("(?iu)\\bringen\\b"), "ringe",
+            compile("(?iu)\\b(?:vierteln|geviertelt)\\b"), "viertel",
+            compile("(?iu)\\bstreifen\\b"), "streifen");
+
+    private static Set<String> preparationAliases(RecipeIngredientAnalysis ingredient) {
+        String preparation = ingredient.getPreparation();
+        if (preparation == null || preparation.isBlank()) return Set.of();
+        String notation = ingredient.getIngredientNotation().toLowerCase(Locale.ROOT);
+        Set<String> aliases = new HashSet<>();
+        CUT_INGREDIENT_STEMS.forEach((base, stem) -> {
+            if (base.matcher(notation).find()) {
+                CUT_PREPARATIONS.forEach((pattern, suffix) -> {
+                    if (pattern.matcher(preparation).find()) aliases.add(stem + suffix);
+                });
+            }
+        });
+        return aliases;
+    }
+
+    private static String normalizeColourToken(String token) {
+        // Inflected colours identify distinct ingredients (weißer/weißen Spargel).
+        // Normalize only this closed vocabulary, never arbitrary food endings.
+        Matcher match = COLOUR_TOKEN.matcher(token);
+        if (!match.matches()) return token;
+        return match.group(1).equals("dunkl") ? "dunkel" : match.group(1);
+    }
 
     public static final String[] COOKI_DE_ACTION_REGEXES_ACTIVE = {"dünste"};
 
@@ -310,8 +358,8 @@ public class RecipeAnalyzerCookiDeConfiguration extends RecipeAnalyzerConfigurat
                         Pair.of(DO_SERVE, toRecipeInstructionMatcher("(?i)servieren")),
                         //                                Pair.of(DO_PREHEAT, toRecipeInstructionMatcher("(?i)\\bpreheat\\b")),
 
-                        Pair.of(FOCUS_MAIN, toRecipeInstructionMatcher("(?i)in den mixtopf")),
-                        Pair.of(FOCUS_ON_TOP, toRecipeInstructionMatcher("(?i)\\bauf den (?:thermomix )?mixtopfdeckel stellen\\b")),
+                        Pair.of(FOCUS_MAIN, toRecipeInstructionMatcher("(?i)in den (?:mixtopf|gareinsatz)")),
+                        Pair.of(FOCUS_ON_TOP, toRecipeInstructionMatcher("(?i)\\b(?:auf den (?:thermomix )?mixtopf(?:deckel)? (?:stellen|setzen)|(?:schüssel|schälchen|kanne|kännchen) aufsetzen|(?:in|auf) den varoma(?:-behälter|-einlegeboden)?)\\b")),
                         Pair.of(FOCUS_UNDEFINED, toRecipeInstructionMatcher("(?i)\\b(?:(?:schüssel|schälchen|kanne|kännchen|gareinsatz|varoma) (?:absetzen|abnehmen|entfernen)|(?:zur seite|beiseite)\\s*stellen)\\b")),
                         Pair.of(FOCUS_EXTERNAL, toRecipeInstructionMatcher("(?i)\\b(?:in|auf) (?:eine|einen|einem|einer|die|den|dem|der|das) (?:servierschüssel|servierteller|teller|schüssel|schälchen|kanne|kännchen)\\b"))
                         //                                Pair.of(LOCATION_ON_TOP, toRecipeInstructionMatcher("(?i)onto mixing bowl lid")),
@@ -375,8 +423,8 @@ public class RecipeAnalyzerCookiDeConfiguration extends RecipeAnalyzerConfigurat
                         Map.entry("vollmilch", Set.of("milch")),
                         Map.entry("kakaopulver", Set.of("kakao")),
                         Map.entry("hartweizengrieß", Set.of("grieß")),
-                        Map.entry("hähnchenbrustfilet", Set.of("hähnchenbrust")),
-                        Map.entry("hähnchenbrustfilets", Set.of("hähnchenbrust")),
+                        Map.entry("hähnchenbrustfilet", Set.of("hähnchenbrust", "hähnchenfleisch", "hähnchen")),
+                        Map.entry("hähnchenbrustfilets", Set.of("hähnchenbrust", "hähnchenfleisch", "hähnchen")),
                         Map.entry("salatgurke", Set.of("gurke")),
                         Map.entry("staudensellerie", Set.of("sellerie")),
                         Map.entry("doppelrahm-frischkäse", Set.of("frischkäse")),
@@ -409,6 +457,10 @@ public class RecipeAnalyzerCookiDeConfiguration extends RecipeAnalyzerConfigurat
                         Map.entry("sojamehl", Set.of("mehl")),
                         Map.entry("weizenmehl", Set.of("mehl")),
                         Map.entry("putenfleisch", Set.of("putenwürfel")),
+                        Map.entry("belugalinsen", Set.of("linsen")),
+                        Map.entry("berglinsen", Set.of("linsen")),
+                        Map.entry("milchreis", Set.of("reis")),
+                        Map.entry("hühnerbrustfilet", Set.of("hühnerfleisch", "hühnerbrust")),
                         Map.entry("zitronenschalenzesten", Set.of("zitronenzeste", "zitronenzesten")),
                         Map.entry("limettenschalenzesten", Set.of("limettenzeste", "limettenzesten")),
                         Map.entry("vanilleschote", Set.of("vanillemark")),
@@ -427,6 +479,10 @@ public class RecipeAnalyzerCookiDeConfiguration extends RecipeAnalyzerConfigurat
                         Set.of("orange", "orangen", "orangensaft", "orangenschale", "orangenabrieb", "orangenzeste", "orangenzesten")))
                 .setPreferExactIngredientMatches(true)
                 .setMatchRepeatedIngredientNamesInOrder(true)
+                .setPreferWeightedAliasesForWeighing(true)
+                .setAllowExplicitReweighing(true)
+                .setWeighingAliasExclusionPattern(compile("(?iu)(?:\\p{N}|\\b(?:EL|TL|ml|l|liter|stück|stücke|prisen?|tassen?|ein|eine|einen|eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn)\\b)"))
+                .setIngredientPreparationAliases(RecipeAnalyzerCookiDeConfiguration::preparationAliases)
                 .setIngredientAliasAllowed((ingredient, alias) -> {
                     if (alias.equals("putenwürfel")) {
                         return containsIgnoreCase(ingredient.getPreparation(), "Würfeln");
@@ -1029,7 +1085,7 @@ public class RecipeAnalyzerCookiDeConfiguration extends RecipeAnalyzerConfigurat
                         "weshalb",
                         "wieso",
                         "woher",
-                        "wohin"));
+                        "wohin")).setTokenFormatFunction(RecipeAnalyzerCookiDeConfiguration::normalizeColourToken);
     }
 
     public static RecipeMagnitudeAnalyzerConfiguration createRecipeMagnitudeAnalyzerConfiguration() {
@@ -1071,7 +1127,7 @@ public class RecipeAnalyzerCookiDeConfiguration extends RecipeAnalyzerConfigurat
                 RECIPE_TOOL_MATCHERS,
                 toMapP(
                         Pair.of(SIMMERING_BASKET_PUT_INSIDE, toRecipeInstructionMatcher("(?i)\\bgareinsatz (?:einhängen|einsetzen)\\b")),
-                        Pair.of(STEAMER_PUT, toRecipeInstructionMatcher("(?i)\\bvaroma(?:-behälter)? aufsetzen\\b")),
+                        Pair.of(STEAMER_PUT, toRecipeInstructionMatcher("(?i)\\bvaroma(?:-behälter)? (?:wieder )?aufsetzen\\b")),
                         Pair.of(MIXING_BOWL_EMPTY, toRecipeInstructionMatcher("(?i)\\bmixtopf leeren\\b")),
                         Pair.of(MIXING_BOWL_CLEAN, toRecipeInstructionMatcher("(?i)\\bmixtopf (?:spülen|ausspülen|reinigen)\\b"))
                         //                                Pair.of(TOOL_MAIN, toRecipeInstructionMatcher("(?i)mixing bowl")),

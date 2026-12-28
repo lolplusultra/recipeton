@@ -14,6 +14,91 @@ class RecipeInstructionAnalyzerCookiDeIngredientTest implements RecipetonAnalyze
     private final RecipeAnalyzerCookiDeConfiguration configuration = new RecipeAnalyzerCookiDeConfiguration();
 
     @Test
+    void inflectedColourNamesDistinguishTheTwoAsparagusIngredients() {
+        var ingredients = createRecipeIngredientAnalyses(configuration, "450 g weißer Spargel", "350 g grüner Spargel");
+        var steps = createRecipeInstructionAnalyzer(configuration).analyze(List.of(
+                "Varoma-Behälter aufsetzen, weißen Spargel einwiegen.",
+                "Varoma-Einlegeboden einsetzen, grünen Spargel einwiegen."), ingredients);
+        var weighing = steps.stream().filter(step -> step.isTagPresent(DO_WEIGH)).toList();
+        assertThat(weighing).hasSize(2);
+        assertThat(weighing.get(0).streamRecipeIngredientTerms().filter(term -> term.isConclusive()))
+                .singleElement().satisfies(term -> assertThat(term.getIngredient()).isSameAs(ingredients.get(0)));
+        assertThat(weighing.get(1).streamRecipeIngredientTerms().filter(term -> term.isConclusive()))
+                .singleElement().satisfies(term -> assertThat(term.getIngredient()).isSameAs(ingredients.get(1)));
+    }
+
+    @Test
+    void explicitReweighingKeepsTheWrittenAmountEvenAfterAnEarlierUse() {
+        var ingredients = createRecipeIngredientAnalyses(configuration, "50 g Wasser");
+        var steps = createRecipeInstructionAnalyzer(configuration).analyze(List.of(
+                "Wasser in den Mixtopf geben.", "Eine Schüssel auf den Mixtopfdeckel stellen.", "50 g Wasser einwiegen."), ingredients);
+        assertThat(steps.get(2).streamRecipeIngredientTerms().filter(term -> term.isConclusive()))
+                .singleElement().satisfies(term -> assertThat(term.getMagnitudeFromValue()).isEqualByComparingTo("50"));
+    }
+
+    @Test
+    void cutNamesRequireTheDeclaredPreparationAndPreserveLocalGramAmounts() {
+        var ingredients = createRecipeIngredientAnalyses(configuration,
+                "450 g Brokkoli, in kleinen Röschen", "400 g Kartoffeln, in Würfeln");
+        var steps = createRecipeInstructionAnalyzer(configuration).analyze(List.of(
+                "Varoma-Behälter aufsetzen, 250 g Brokkoliröschen einwiegen.",
+                "Kartoffelwürfel einwiegen."), ingredients);
+        for (var step : steps) {
+            assertThat(step.streamRecipeIngredientTerms().filter(term -> term.isConclusive())).hasSize(1);
+        }
+        assertThat(steps.get(0).streamRecipeIngredientTerms().filter(term -> term.isConclusive()))
+                .singleElement().satisfies(term -> assertThat(term.getMagnitudeFromValue()).isEqualByComparingTo("250"));
+        var uncut = createRecipeIngredientAnalyses(configuration, "450 g Brokkoli");
+        var unknown = createRecipeInstructionAnalyzer(configuration).analyze(List.of("Brokkoliröschen einwiegen."), uncut);
+        assertThat(unknown.get(0).streamRecipeIngredientTerms().filter(term -> term.isConclusive())).isEmpty();
+    }
+
+    @Test
+    void setAndPutVesselWordingsBothEstablishOnTopWeighing() {
+        for (String placement : List.of("Ein Schälchen auf den Mixtopf stellen.",
+                "Gareinsatz auf den Mixtopfdeckel setzen.", "Eine Schüssel aufsetzen.")) {
+            var ingredients = createRecipeIngredientAnalyses(configuration, "150 g Belugalinsen");
+            var steps = createRecipeInstructionAnalyzer(configuration).analyze(List.of(placement, "Linsen einwiegen."), ingredients);
+            var weighing = steps.stream().filter(step -> step.isTagPresent(DO_WEIGH)).findFirst().orElseThrow();
+            assertThat(weighing.isTagPresent(FOCUS_ON_TOP)).as(placement).isTrue();
+            assertThat(weighing.streamRecipeIngredientTerms().filter(term -> term.isConclusive()))
+                    .singleElement().satisfies(term -> assertThat(term.getMagnitudeFromValue()).isEqualByComparingTo("150"));
+        }
+    }
+
+    @Test
+    void weighingCanUseTheOnlyMassDenominatedOilButNeverGuessBetweenTwoMassAmounts() {
+        var ingredients = createRecipeIngredientAnalyses(configuration, "2 EL Olivenöl", "140 g Olivenöl");
+        var steps = createRecipeInstructionAnalyzer(configuration).analyze(List.of(
+                "Eine Kanne auf den Mixtopfdeckel stellen.", "Öl einwiegen.", "Öl in den Mixtopf geben."), ingredients);
+        assertThat(steps.get(1).streamRecipeIngredientTerms().filter(term -> term.isConclusive()))
+                .singleElement().satisfies(term -> assertThat(term.getMagnitudeFromValue()).isEqualByComparingTo("140"));
+        var ambiguous = createRecipeIngredientAnalyses(configuration, "50 g Olivenöl", "100 g Rapsöl");
+        var unknown = createRecipeInstructionAnalyzer(configuration).analyze(List.of(
+                "Eine Kanne auf den Mixtopfdeckel stellen.", "Öl einwiegen."), ambiguous);
+        assertThat(unknown.get(1).streamRecipeIngredientTerms().filter(term -> term.isConclusive())).isEmpty();
+        var qualified = createRecipeIngredientAnalyses(configuration, "100 g Belugalinsen", "150 g rote Linsen");
+        var mixed = createRecipeInstructionAnalyzer(configuration).analyze(List.of(
+                "Eine Schüssel auf den Mixtopfdeckel stellen.", "Linsen einwiegen."), qualified);
+        assertThat(mixed.get(1).streamRecipeIngredientTerms().filter(term -> term.isConclusive()))
+                .noneSatisfy(term -> assertThat(term.getIngredient()).isSameAs(qualified.get(0)));
+    }
+
+    @Test
+    void qualifiedOilWeighingDoesNotRestoreTheRejectedSpoonMatchOrOverrideAnExplicitUnit() {
+        var ingredients = createRecipeIngredientAnalyses(configuration, "2 EL natives Olivenöl", "70 g natives Olivenöl");
+        var steps = createRecipeInstructionAnalyzer(configuration).analyze(List.of(
+                "Eine Kanne auf den Mixtopfdeckel stellen.", "Olivenöl einwiegen."), ingredients);
+        assertThat(steps.get(1).streamRecipeIngredientTerms().filter(term -> term.isConclusive()))
+                .singleElement().satisfies(term -> assertThat(term.getMagnitudeFromValue()).isEqualByComparingTo("70"));
+        var explicit = createRecipeIngredientAnalyses(configuration, "2 EL natives Olivenöl", "70 g natives Olivenöl");
+        var spoon = createRecipeInstructionAnalyzer(configuration).analyze(List.of(
+                "Eine Kanne auf den Mixtopfdeckel stellen.", "2 EL Öl einwiegen."), explicit);
+        assertThat(spoon.get(1).streamRecipeIngredientTerms().filter(term -> term.isConclusive()))
+                .noneSatisfy(term -> assertThat(term.getIngredient().isWeighted()).isTrue());
+    }
+
+    @Test
     void distinctEggAndJuiceIngredientsDoNotProduceDetachedDuplicates() {
         var ingredients = createRecipeIngredientAnalyses(configuration,
                 "1 Ei", "2 Eier", "20 g Orangensaft", "1 TL Orangenschale", "10 g Olivenöl");
