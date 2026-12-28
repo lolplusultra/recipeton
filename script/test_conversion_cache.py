@@ -119,6 +119,39 @@ class ConversionCacheTest(unittest.TestCase):
         self.assertEqual(stats['converted'], 1)
         self.assertEqual(len(self.calls), 2)
 
+    def test_old_piece_label_images_are_reassembled_without_reconverting_the_pool(self):
+        def convert_with_count_unit(root, name, reuse):
+            self.convert(root, name, reuse)
+            with closing(sqlite3.connect(root / name / 'export/ext.sdb')) as db, db:
+                db.execute("INSERT INTO unitNotationPriority VALUES (1,'recipe')")
+                db.execute("INSERT INTO unitNotationLangAttribute VALUES (1,'name')")
+                db.execute('INSERT INTO unit VALUES (1,1,0)')
+                db.execute('INSERT INTO unitNotation VALUES (1,1,1)')
+                db.execute("INSERT INTO unitNotationLang VALUES (1,1,1,'Stück','count-key')")
+
+        with patch('conversion_cache.SELECTION_VERSION', 5), patch('conversion_cache.apply_ingredient_unit_display'):
+            old, _ = self.prepare({'r1': 'Test'}, convert_with_count_unit)
+            image = old / (old.name + '.iso')
+            image.write_bytes(b'old selection image with piece labels')
+            store_selection_image(self.data, old.parent, image)
+        cached, _, _ = read_cache(self.data / '.conversion-cache', fingerprint(self.converter))
+        old_db = (old / 'export/ext.sdb').read_bytes()
+        pool_hash = file_hash(cached / 'export/ext.sdb')
+        new, stats = self.prepare({'r1': 'Test'}, Mock(side_effect=AssertionError('must reuse converted recipes')))
+        self.assertEqual(stats['converted'], 0)
+        self.assertEqual(len(self.calls), 1)
+        self.assertFalse((new / (new.name + '.iso')).exists())
+        self.assertEqual((old / 'export/ext.sdb').read_bytes(), old_db)
+        self.assertEqual(file_hash(cached / 'export/ext.sdb'), pool_hash)
+        with closing(sqlite3.connect(new / 'export/ext.sdb')) as db:
+            self.assertEqual(db.execute('SELECT text FROM unitNotationLang').fetchall(), [('',)])
+        with closing(sqlite3.connect(cached / 'export/ext.sdb')) as db:
+            self.assertEqual(db.execute('SELECT text FROM unitNotationLang').fetchall(), [('Stück',)])
+        # The corrected ready-made selection can still take the normal fast path.
+        with patch('conversion_cache.selected_database', side_effect=AssertionError('ready selection should be reused')):
+            _, again = self.prepare({'r1': 'Test'})
+        self.assertEqual(again['converted'], 0)
+
     def test_old_pool_copies_are_retired_without_deleting_library_or_published_books(self):
         first, _ = self.prepare({'r1': 'Suppe'})
         for recipes in ({'r1':'Suppe','r2':'Brot'}, {'r1':'Suppe','r2':'Brot','r3':'Kuchen'}):

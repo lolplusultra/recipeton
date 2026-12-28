@@ -24,7 +24,7 @@ from console_progress import emit_progress
 
 VERSION = 2
 PROFILE = 'DE-TM5-categories-min1-v1'
-SELECTION_VERSION = 5
+SELECTION_VERSION = 6
 IDENTIFIER = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,127}')
 JAVA_TRIM = ''.join(chr(value) for value in range(33))
 
@@ -217,6 +217,28 @@ def database_copy(source, destination):
             original.backup(target)
 
 
+def apply_ingredient_unit_display(db):
+    """Hide the German count label in an unpublished TM5 export only.
+
+    The TM5 combines amount, localized unit name and ingredient name. An empty
+    count label renders '2 Eier', without changing quantities, unit identities,
+    preparation/instruction text or the immutable conversion pool. Updating the
+    localized name covers both the ingredient overview and guided additions.
+    """
+    rows = db.execute('SELECT n.unitNotation_id,n.unitNotationLangAttribute_id,n.locale_id,n.text,n.sortKey '
+                      'FROM main.unitNotationLang n '
+                      'JOIN main.unitNotationLangAttribute a ON a.id=n.unitNotationLangAttribute_id '
+                      'JOIN main.locale l ON l.id=n.locale_id '
+                      'JOIN main.language lang ON lang.id=l.language_id '
+                      "WHERE lower(lang.code)='de' AND lower(a.name)='name'").fetchall()
+    changes = [('', b'' if isinstance(key, bytes) else '', unit, attribute, locale)
+               for unit, attribute, locale, text, key in rows
+               if text.strip().casefold() in {'stück', 'stücke', 'stücken'}]
+    db.executemany('UPDATE main.unitNotationLang SET text=?,sortKey=? '
+                   'WHERE unitNotation_id=? AND unitNotationLangAttribute_id=? AND locale_id=?', changes)
+    return len(changes)
+
+
 def prune_unused_recipe_materials(db):
     """Remove only recipe-owned resources left unreferenced by the selection.
 
@@ -406,6 +428,7 @@ def selected_database(source, destination, keep, report=None, *, compact_assets=
         for position, (category_id,) in enumerate(ids, 1):
             db.execute('UPDATE recipeCategory SET position=?, lft=?, rgt=? WHERE id=?',
                        (position, position * 2 + 1, position * 2 + 2, category_id))
+        apply_ingredient_unit_display(db)
         removed_assets = prune_unused_recipe_materials(db) if compact_assets else set()
         if check_database:
             emit_progress(report, 'Auswahldatenbank pruefen')
