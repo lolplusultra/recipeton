@@ -172,6 +172,22 @@ Replace `<DATA_ROOT>` with an absolute local path. Start the web JAR with
 This converts locally; it does not build an encrypted USB image, contact the Pi
 or publish anything. Review the recipe before any later explicit publication.
 
+## Check converted ingredient steps
+
+For a local converted cookbook, scan for duplicate unquantified ingredient
+prompts and German `einwiegen` steps missing a scale, quantity or standard
+ingredient display:
+
+```sh
+python script/audit_guided_ingredients.py <book>/export/ext.sdb --recipes <book>/recipe --output <private-report-folder>/ingredients.json
+```
+
+The scan opens the database read-only and checks source coverage when `--recipes`
+is supplied. It does not convert, change caches or publish. Exit code 1 means
+there are review candidates or coverage gaps; it does not mean every candidate
+is a confirmed recipe error. Intentional weighing outside the appliance can
+need a manual scale. Keep reports containing your recipe data private.
+
 ## Build from source
 
 Use a development PC, not the original slow Zero, for the initial build.
